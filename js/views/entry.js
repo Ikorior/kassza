@@ -8,9 +8,9 @@ const last = { type: 'income', cat: { income: null, expense: null } };
 export async function renderEntry(el, ctx) {
   let [cats, clients] = await Promise.all([db.getCategories(), db.getClients()]);
   const editing = ctx.state.editId ? await db.getTx(ctx.state.editId) : null;
-  // Szerkesztés után oda térünk vissza, ahonnan jöttünk (keresés vagy napi nézet).
-  const returnTo = ctx.state.returnTo;
-  const back = day => (returnTo === 'search' ? ctx.go('search') : ctx.go('day', { day }));
+  // Mentés, törlés vagy Mégse után oda térünk vissza, ahonnan a bevitelbe léptünk
+  // (ha ez nem ismert, a tétel napjának napi nézetére).
+  const back = day => ctx.goBack('day', { day });
 
   // A Főoldal gyorscsempéi előre kiválaszthatják a típust és a forrást
   // (presetType: 'income' / 'expense', presetCat: 'client' / 'other').
@@ -183,7 +183,7 @@ export async function renderEntry(el, ctx) {
     last.type = 'reminder';
     const d = new Date(`${date}T${time}`);
     toast(`Emlékeztető a naptárba: ${d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })} ${time}`);
-    ctx.go('entry');
+    back(d);
   }
 
   form.addEventListener('submit', async e => {
@@ -219,7 +219,7 @@ export async function renderEntry(el, ctx) {
       back(ts);
     } else {
       toast(`${type === 'income' ? 'Bevétel' : 'Kiadás'} elmentve: ${ft(amount)}`);
-      ctx.go('entry');
+      back(ts);
     }
   });
 }

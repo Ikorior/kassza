@@ -192,7 +192,8 @@ function updateFab() {
   fab.hidden = !show;
   document.body.classList.toggle('has-fab', show);
 }
-fab.addEventListener('click', () => go('entry'));
+// A Napi nézetben a léptetett (épp látott) nap legyen az új tétel dátuma.
+fab.addEventListener('click', () => go('entry', state.tab === 'day' ? { presetDay: state.day } : {}));
 
 // A Teendők fülre koppintva (ha már ott vagyunk) vissza a listák áttekintéséhez.
 // A Naptár fülre lépve mindig a havi nézet, a mai hónappal (keresés nélkül).

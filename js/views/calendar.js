@@ -379,6 +379,56 @@ const incomeNote = a =>
   + ` - Fehér: ${ft(a.white || 0)} - Extra: ${ft(a.extra || 0)}`
   + (a.tip ? ` - Borravaló: ${ft(a.tip)}` : '');
 
+// Automatikus bevétel: ha egy találkozó véget ért (legkésőbbi érkezés + ügyfélidő), az Összes díj
+// magától bekerül a bevételek közé. Csak a funkció bevezetése után véget érő találkozóknál
+// (a régieknél a bevételt már kézzel rögzíthették), és nem az „Elmaradó” státuszúaknál.
+// A bevétel azonosítója a találkozóból képződik, így ha két telefon egyszerre menti,
+// ugyanaz az egy tétel jön létre. Ha a bevételt később törlik, nem jön létre újra.
+const AUTO_INCOME_FROM = Date.parse('2026-11-30T11:20:00Z');
+let autoBusy = false;
+export async function autoIncome() {
+  // Épp szerkesztett találkozóhoz nem nyúlunk (az űrlap a régi adatokkal menthetne).
+  if (autoBusy || document.querySelector('#appt-form')) return [];
+  autoBusy = true;
+  try {
+    const now = Date.now();
+    const due = (await db.getAppts()).filter(a => {
+      if (isRem(a) || a.incomeTxId || a.status === 'bad' || !(a.amount > 0) || !a.date || !a.time) return false;
+      const end = apptEnd(a);
+      return end <= now && end >= AUTO_INCOME_FROM;
+    });
+    if (!due.length) return [];
+    const cats = await db.getCategories();
+    const cat = cats.find(c => c.type === 'income' && c.isClientPayment && !c.archived)
+      ?? cats.find(c => c.type === 'income' && !c.archived);
+    if (!cat) return [];
+    const saved = [];
+    for (const a of due) {
+      const tx = {
+        id: `appt-${a.id}`,
+        type: 'income',
+        amount: a.amount,
+        categoryId: cat.id,
+        clientName: a.name,
+        note: incomeNote(a),
+        timestamp: new Date(`${a.date}T${a.time}`).getTime(),
+        createdAt: Date.now(),
+        auto: true,
+      };
+      await db.saveTx(tx);
+      if (a.name) await db.addClient(a.name);
+      await db.saveAppt({ ...a, incomeTxId: tx.id });
+      saved.push(tx);
+    }
+    return saved;
+  } catch (err) {
+    console.error('Automatikus bevétel:', err);
+    return [];
+  } finally {
+    autoBusy = false;
+  }
+}
+
 async function renderForm(el, ctx, cal) {
   const editing = ctx.state.apptId ? await db.getAppt(ctx.state.apptId) : null;
   if (ctx.state.apptId && !editing) {

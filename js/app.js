@@ -8,13 +8,13 @@ import { renderSettings } from './views/settings.js';
 import { renderLogin } from './views/login.js';
 import { renderSearch } from './views/search.js';
 import { renderTodos } from './views/todos.js';
-import { renderCalendar } from './views/calendar.js';
+import { renderCalendar, autoIncome } from './views/calendar.js';
 import { renderHome, refreshLive, clearCaches } from './views/home.js';
 import { renderContacts } from './views/contacts.js';
 import * as gc from './gcontacts.js';
 import { initClearButtons } from './clearfield.js';
 import { monthStartDay, periodOf, anchorFor } from './period.js';
-import { pad, dayKey } from './format.js';
+import { pad, dayKey, ft } from './format.js';
 
 const TABS = {
   home: { title: 'Főoldal', render: renderHome },
@@ -129,10 +129,25 @@ function checkNewDay() {
   return true;
 }
 
+// Véget ért találkozók Összes díja automatikusan a bevételek közé (lásd autoIncome).
+let loggedIn = false;
+async function runAutoIncome() {
+  if (!loggedIn) return;
+  const saved = await autoIncome();
+  if (!saved.length) return;
+  toast(saved.length === 1
+    ? `Bevétel automatikusan mentve: ${saved[0].clientName} – ${ft(saved[0].amount)}`
+    : `${saved.length} találkozó bevétele automatikusan mentve`);
+  if (['home', 'day', 'month', 'charts', 'calendar', 'search'].includes(state.tab) && !isBusy()) {
+    go(state.tab, { keepScroll: true, weather: state.weather });
+  }
+}
+
 // Időjárás: 30 mp-enként frissül, ha az app látszik (háttérben nem kérdez le semmit).
 setInterval(() => {
   updateHeader();
   if (document.hidden) return;
+  runAutoIncome();
   if (!checkNewDay()) refreshLive(true);
 }, 30000);
 
@@ -140,6 +155,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   updateHeader();
+  runAutoIncome();
   if (!checkNewDay()) refreshLive(true);
 });
 addEventListener('online', updateHeader);
@@ -200,6 +216,7 @@ function showMessage(text) {
 // Belépés figyelése. Helyi módban (felhő nélkül) azonnal „belépett” állapot érkezik.
 db.onAuth(async user => {
   if (!user) {
+    loggedIn = false;
     navToken++;
     document.body.classList.add('locked');
     title.textContent = 'Belépés';
@@ -215,6 +232,8 @@ db.onAuth(async user => {
     // Visszatérés a Google-bejelentkezésből: egyenesen a névjegyzék nyílik meg.
     const back = await gc.consumeRedirect();
     if (back && !back.ok && !back.silent) toast('A Google-bejelentkezés nem sikerült vagy megszakadt.');
+    loggedIn = true;
+    await runAutoIncome();
     await go(back ? 'contacts' : 'home');
   } catch (err) {
     console.error(err);

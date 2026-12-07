@@ -182,7 +182,6 @@ export async function renderHome(el, ctx) {
       <span class="hero-main">
         <span class="eyebrow">🔗 Weboldal</span>
         <b>${esc(web.name || webHost)}</b>
-        <small>${esc(webHost)}</small>
       </span>
       <span class="hero-side" aria-hidden="true">↗</span>
     </button>` : ''}

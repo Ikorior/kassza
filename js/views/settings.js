@@ -100,7 +100,7 @@ export async function renderSettings(el, ctx) {
                maxlength="500" placeholder="pl. www.pelda.hu" value="${esc(web.url ?? '')}">
       </label>
       <label class="field">
-        <span>Megnevezés a csempén (nem kötelező)</span>
+        <span>Felirat a csempén</span>
         <input id="web-name" type="text" autocomplete="off" maxlength="40" value="${esc(web.name ?? '')}">
       </label>
       <p class="hint" style="margin-top:0.5rem">A Főoldalon a „Gmail névjegyzék” alatt egy csempe jelenik meg; megérintve ez az oldal nyílik meg${db.cloud ? ' (mindkét telefonon ugyanaz)' : ''}. Ha a címet kitörlöd, a csempe eltűnik.</p>

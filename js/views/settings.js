@@ -62,6 +62,7 @@ export async function renderSettings(el, ctx) {
   const scaleSetting = display.getSetting();
   const monthStart = await monthStartDay();
   const gmail = String((await db.getShared('gmailContacts')) ?? '');
+  const web = (await db.getShared('webLink')) ?? {};
   // A verziószám az offline tároló nevéből jön (sw.js → CACHE), így nem kell külön karbantartani.
   let version = null;
   try {
@@ -89,6 +90,20 @@ export async function renderSettings(el, ctx) {
                maxlength="120" placeholder="pl. partnerek@gmail.com" value="${esc(gmail)}">
       </label>
       <p class="hint" id="gmail-hint" style="margin-top:0.5rem">A Főoldal „Gmail névjegyzék” kártyája ennek a fióknak a névjegyeit mutatja az appon belül${db.cloud ? ' (mindkét telefonon)' : ''}. Első megnyitáskor telefononként egyszer be kell jelentkezni a fiókba.</p>
+    </section>
+
+    <section>
+      <h2>Weboldal</h2>
+      <label class="field">
+        <span>Az oldal címe</span>
+        <input id="web-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+               maxlength="500" placeholder="pl. www.pelda.hu" value="${esc(web.url ?? '')}">
+      </label>
+      <label class="field">
+        <span>Megnevezés a csempén (nem kötelező)</span>
+        <input id="web-name" type="text" autocomplete="off" maxlength="40" value="${esc(web.name ?? '')}">
+      </label>
+      <p class="hint" style="margin-top:0.5rem">A Főoldalon a „Gmail névjegyzék” alatt egy csempe jelenik meg; megérintve ez az oldal nyílik meg${db.cloud ? ' (mindkét telefonon ugyanaz)' : ''}. Ha a címet kitörlöd, a csempe eltűnik.</p>
     </section>
 
     <section>
@@ -167,6 +182,28 @@ export async function renderSettings(el, ctx) {
     await db.setShared('gmailContacts', v);
     toast(v ? 'Gmail-fiók elmentve' : 'Gmail-fiók törölve');
   });
+
+  // Weboldal-csempe (közös beállítás): cím + megnevezés.
+  const saveWeb = async () => {
+    let url = el.querySelector('#web-url').value.trim();
+    const name = el.querySelector('#web-name').value.trim();
+    if (url) {
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      try {
+        const u = new URL(url);
+        if (!u.hostname.includes('.')) throw new Error('host');
+        url = u.href;
+      } catch {
+        toast('Ez nem érvényes webcím – nem mentettem');
+        return;
+      }
+      el.querySelector('#web-url').value = url;
+    }
+    await db.setShared('webLink', url ? { url, name } : null);
+    toast(url ? 'Weboldal elmentve' : 'Weboldal törölve');
+  };
+  el.querySelector('#web-url').addEventListener('change', saveWeb);
+  el.querySelector('#web-name').addEventListener('change', saveWeb);
 
   el.querySelector('#month-start').addEventListener('change', async e => {
     const day = Number(e.target.value);

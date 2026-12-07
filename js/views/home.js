@@ -143,6 +143,8 @@ export async function renderHome(el, ctx) {
   const todays = appts.filter(a => a.date === today).sort((a, b) => a.time.localeCompare(b.time));
   const recent = [...txs].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
   const gmail = String((await db.getShared('gmailContacts')) ?? '').trim();
+  const web = (await db.getShared('webLink')) ?? null;
+  const webHost = web?.url ? (() => { try { return new URL(web.url).hostname.replace(/^www\./, ''); } catch { return web.url; } })() : '';
 
   el.innerHTML = `
     <button type="button" class="hero weather" id="wx-card">
@@ -173,6 +175,17 @@ export async function renderHome(el, ctx) {
       </span>
       <span class="hero-side" aria-hidden="true">›</span>
     </button>
+
+    ${web?.url ? `
+    <button type="button" class="hero contacts web" id="web-card">
+      <span class="hero-icon">🌐</span>
+      <span class="hero-main">
+        <span class="eyebrow">🔗 Weboldal</span>
+        <b>${esc(web.name || webHost)}</b>
+        <small>${esc(webHost)}</small>
+      </span>
+      <span class="hero-side" aria-hidden="true">↗</span>
+    </button>` : ''}
 
     <h2>Gyors műveletek</h2>
     <div class="quick">
@@ -233,6 +246,7 @@ export async function renderHome(el, ctx) {
     if (!b) return;
     if (b.id === 'wx-card') ctx.go('home', { weather: true });
     else if (b.id === 'gc-card') ctx.go(gmail ? 'contacts' : 'settings'); // a névjegyzék az appon belül
+    else if (b.id === 'web-card') window.open(web.url, '_blank', 'noopener'); // a beállított weboldal
     else if (b.dataset.period) { ctx.state.homePeriod = b.dataset.period; ctx.go('home', { keepScroll: true }); }
     else if (b.dataset.quick === 'client') ctx.go('entry', { presetType: 'income', presetCat: 'client' });
     else if (b.dataset.quick === 'other') ctx.go('entry', { presetType: 'income', presetCat: 'other' });

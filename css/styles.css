@@ -969,6 +969,12 @@ body.has-fab main { padding-bottom: 6rem; }
 }
 .hero.contacts .hero-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero.contacts .hero-side { font-size: 2rem; font-weight: 600; opacity: 0.8; }
+/* Weboldal-csempe: a névjegyzék-csempe mintájára, kék árnyalatban. */
+.hero.contacts.web {
+  border-color: rgba(110, 190, 255, 0.6);
+  background: linear-gradient(116deg, #1d5fa8 0%, #24547a 50%, #174e3f 100%);
+}
+.hero.contacts.web .eyebrow { color: #cfe8ff; }
 .hero .eyebrow { color: #ffd83d; letter-spacing: 0.08em; }
 .hero.contacts .eyebrow { color: #fff3b0; }
 .hero.weather .eyebrow { color: #bdf3ff; }

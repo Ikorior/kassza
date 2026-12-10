@@ -39,7 +39,7 @@ export async function renderEntry(el, ctx) {
         <span>Összeg</span>
         <div class="amount-wrap">
           <input id="amount" inputmode="numeric" autocomplete="off" placeholder="0"
-                 value="${editing ? groupDigits(editing.amount) : ''}">
+                 value="${editing ? groupDigits(editing.amount) : ctx.state.presetAmount ? groupDigits(String(ctx.state.presetAmount)) : ''}">
           <span aria-hidden="true">Ft</span>
         </div>
       </label>

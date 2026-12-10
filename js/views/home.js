@@ -186,6 +186,15 @@ export async function renderHome(el, ctx) {
       <span class="hero-side" aria-hidden="true">↗</span>
     </button>` : ''}
 
+    <button type="button" class="hero contacts calc-tile" id="calc-card">
+      <span class="hero-icon">🧮</span>
+      <span class="hero-main">
+        <span class="eyebrow">➗ Eszköz</span>
+        <b>Számológép</b>
+      </span>
+      <span class="hero-side" aria-hidden="true">›</span>
+    </button>
+
     <h2>Gyors műveletek</h2>
     <div class="quick">
       <button type="button" class="quick-tile" data-quick="client"><span class="qi t-green">💵</span><b>Ügyfél bevétel</b><small>Új bevétel</small></button>
@@ -245,6 +254,7 @@ export async function renderHome(el, ctx) {
     if (!b) return;
     if (b.id === 'wx-card') ctx.go('home', { weather: true });
     else if (b.id === 'gc-card') ctx.go(gmail ? 'contacts' : 'settings'); // a névjegyzék az appon belül
+    else if (b.id === 'calc-card') ctx.go('calc');
     else if (b.id === 'web-card') window.open(web.url, '_blank', 'noopener'); // a beállított weboldal
     else if (b.dataset.period) { ctx.state.homePeriod = b.dataset.period; ctx.go('home', { keepScroll: true }); }
     else if (b.dataset.quick === 'client') ctx.go('entry', { presetType: 'income', presetCat: 'client' });

@@ -11,6 +11,7 @@ import { renderTodos } from './views/todos.js';
 import { renderCalendar, autoIncome } from './views/calendar.js';
 import { renderHome, refreshLive, clearCaches } from './views/home.js';
 import { renderContacts } from './views/contacts.js';
+import { renderCalc } from './views/calc.js';
 import * as gc from './gcontacts.js';
 import { initClearButtons } from './clearfield.js';
 import { monthStartDay, periodOf, anchorFor } from './period.js';
@@ -27,6 +28,7 @@ const TABS = {
   calendar: { title: 'Naptár', render: renderCalendar },
   settings: { title: 'Beállítások', render: renderSettings },
   contacts: { title: 'Gmail névjegyzék', render: renderContacts },
+  calc: { title: 'Számológép', render: renderCalc },
 };
 
 const view = document.getElementById('view');
@@ -52,7 +54,7 @@ async function go(tab, patch = {}) {
   };
   Object.assign(state, {
     editId: null, presetDay: null, returnTo: null, apptId: null, apptNew: false, apptDate: null, remNew: false,
-    presetType: null, presetCat: null, weather: false, contact: null, contactsForce: false,
+    presetType: null, presetCat: null, presetAmount: null, weather: false, contact: null, contactsForce: false,
   }, patch, { tab });
   if (!isForm(tab, state)) state.origin = null;
   else if (!wasForm) state.origin = from;

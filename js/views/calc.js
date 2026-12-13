@@ -53,7 +53,10 @@ export function renderCalc(el, ctx) {
   el.innerHTML = `
     <div class="todo-bar">
       <button type="button" class="btn small" data-act="back">‹ Főoldal</button>
-      <span></span>
+      <span class="calc-save">
+        <button type="button" class="btn small" data-save="expense">🛍️ Kiadásként</button>
+        <button type="button" class="btn small" data-save="income">💵 Bevételként</button>
+      </span>
     </div>
     <div class="calc">
       <div class="calc-screen" aria-live="polite">
@@ -81,10 +84,6 @@ export function renderCalc(el, ctx) {
         <button type="button" class="ck" data-k="0">0</button>
         <button type="button" class="ck" data-k=".">,</button>
         <button type="button" class="ck eq" data-k="=" aria-label="Egyenlő">=</button>
-      </div>
-      <div class="calc-save">
-        <button type="button" class="btn" data-save="expense">🛍️ Kiadásként</button>
-        <button type="button" class="btn" data-save="income">💵 Bevételként</button>
       </div>
       <div class="home-head"><h2>Előzmények</h2><button type="button" class="linkish" data-k="clear-hist" id="c-clear">Törlés</button></div>
       <ul class="list calc-hist" id="c-hist"></ul>

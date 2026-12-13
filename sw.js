@@ -5,7 +5,7 @@
 // - A Firebase programkönyvtár verziószámos címről jön, az sosem változik: elég a tárolt példány.
 // Új kiadásnál a CACHE számát növelni kell (ez látszik a Beállításokban verzióként).
 
-const CACHE = 'kassza-v51';
+const CACHE = 'kassza-v52';
 const SDK = 'https://www.gstatic.com/firebasejs/';
 // Az Inter betűtípus (Google Fonts): egyszer letöltve a készüléken marad, offline is megy.
 const FONTS = ['https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
@@ -29,6 +29,7 @@ const FILES = [
   'js/gcontacts.js',
   'js/views/contacts.js',
   'js/views/calc.js',
+  'js/icons.js',
   'js/views/login.js',
   'js/views/entry.js',
   'js/views/summary.js',

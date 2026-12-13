@@ -1,6 +1,7 @@
 // Főoldal: időjárás, mai névnap, gyorsműveletek, mai találkozók, egyenleg a választott
 // időszakra, legutóbbi tételek és a kiadások eloszlása.
 
+import { icon, wxIconName } from '../icons.js';
 import * as db from '../db.js';
 import { ft, signed, dayKey, pad, startOfDay, addDays, esc, totals } from '../format.js';
 import { monthStartDay, periodOf, anchorFor, rangeText } from '../period.js';
@@ -148,9 +149,9 @@ export async function renderHome(el, ctx) {
 
   el.innerHTML = `
     <button type="button" class="hero weather" id="wx-card">
-      <span class="hero-icon" id="wx-icon">${city ? '⏳' : '🌤️'}</span>
+      <span class="hero-icon" id="wx-icon">${icon(city ? 'thermo' : 'partly')}</span>
       <span class="hero-main">
-        <span class="eyebrow">📍 ${city ? esc(city.name) : 'Település keresése…'}</span>
+        <span class="eyebrow">${city ? esc(city.name) : 'Település keresése…'}</span>
         <b id="wx-main">${city ? 'Időjárás betöltése…' : 'Időjárás'}</b>
         <small id="wx-sub">${city ? '' : 'Érintsd meg az időjárás beállításához'}</small>
       </span>
@@ -158,41 +159,41 @@ export async function renderHome(el, ctx) {
     </button>
 
     <section class="hero nameday" aria-live="polite">
-      <span class="hero-icon">🎉</span>
+      <span class="hero-icon">${icon('gift')}</span>
       <span class="hero-main">
-        <span class="eyebrow">🎁 Mai névnap <span class="nd-date">${new Date().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' })}</span></span>
+        <span class="eyebrow">Mai névnap <span class="nd-date">${new Date().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' })}</span></span>
         <b id="nd-names">…</b>
         <small id="nd-clients"></small>
       </span>
     </section>
 
     <button type="button" class="hero contacts" id="gc-card">
-      <span class="hero-icon">👥</span>
+      <span class="hero-icon">${icon('users')}</span>
       <span class="hero-main">
-        <span class="eyebrow">📇 Partnerek</span>
+        <span class="eyebrow">Partnerek</span>
         <b>Gmail névjegyzék</b>
         <small>${gmail ? esc(gmail) : 'Érintsd meg a fiók beállításához'}</small>
       </span>
-      <span class="hero-side" aria-hidden="true">›</span>
+      <span class="hero-side" aria-hidden="true">${icon('chevron')}</span>
     </button>
 
     ${web?.url ? `
     <button type="button" class="hero contacts web" id="web-card">
-      <span class="hero-icon">🌐</span>
+      <span class="hero-icon">${icon('globe')}</span>
       <span class="hero-main">
-        <span class="eyebrow">🔗 Weboldal</span>
+        <span class="eyebrow">Weboldal</span>
         <b>${esc(web.name || webHost)}</b>
       </span>
-      <span class="hero-side" aria-hidden="true">↗</span>
+      <span class="hero-side" aria-hidden="true">${icon('external')}</span>
     </button>` : ''}
 
     <button type="button" class="hero contacts calc-tile" id="calc-card">
-      <span class="hero-icon">🧮</span>
+      <span class="hero-icon">${icon('calc')}</span>
       <span class="hero-main">
-        <span class="eyebrow">➗ Eszköz</span>
+        <span class="eyebrow">Eszköz</span>
         <b>Számológép</b>
       </span>
-      <span class="hero-side" aria-hidden="true">›</span>
+      <span class="hero-side" aria-hidden="true">${icon('chevron')}</span>
     </button>
 
     <h2>Gyors műveletek</h2>
@@ -272,7 +273,7 @@ export async function renderHome(el, ctx) {
     resolveCity(city).then(named => {
       if (named.name === GPS_NAME || live?.el !== el) return;
       live = { kind: 'card', el, city: named };
-      el.querySelector('#wx-card .eyebrow').textContent = '📍 ' + named.name;
+      el.querySelector('#wx-card .eyebrow').textContent = named.name;
     });
   }
   fillWeather(el, city);
@@ -303,9 +304,9 @@ async function fillWeather(el, city, force = false) {
   try {
     const data = await forecast(city, force);
     if (live?.el !== el) return; // közben másik nézetre váltottak
-    const [icon, text] = wmo(data.current.weather_code);
+    const [, text] = wmo(data.current.weather_code);
     const d = data.daily;
-    $('wx-icon').textContent = icon;
+    $('wx-icon').innerHTML = icon(wxIconName(data.current.weather_code));
     $('wx-main').textContent = text;
     $('wx-sub').textContent = `Ma: ${Math.round(d.temperature_2m_min[0])}° / ${Math.round(d.temperature_2m_max[0])}°`
       + (d.precipitation_probability_max?.[0] != null ? ` · csapadék ${d.precipitation_probability_max[0]}%` : '');
@@ -314,7 +315,7 @@ async function fillWeather(el, city, force = false) {
   } catch {
     // Automatikus frissítésnél egy átmeneti hiba ne írja felül a már látható adatot.
     if (el.dataset.wxOk || live?.el !== el) return;
-    $('wx-icon').textContent = '🌥️';
+    $('wx-icon').innerHTML = icon('cloud');
     $('wx-main').textContent = 'Az időjárás most nem érhető el';
     $('wx-sub').textContent = 'Nincs internet, vagy a szolgáltatás nem válaszol.';
   }
@@ -434,13 +435,13 @@ async function fillDetail(el, city, force = false) {
   try {
     const data = await forecast(city, force);
     if (live?.el !== el) return; // közben másik nézetre váltottak
-    const [icon, text] = wmo(data.current.weather_code);
+    const [, text] = wmo(data.current.weather_code);
     const d = data.daily;
     box.innerHTML = `
       <div class="hero weather" style="margin-top:1rem">
-        <span class="hero-icon">${icon}</span>
+        <span class="hero-icon">${icon(wxIconName(data.current.weather_code))}</span>
         <span class="hero-main">
-          <span class="eyebrow">📍 ${esc(city.name)}${city.admin ? ` · ${esc(city.admin)}` : ''}</span>
+          <span class="eyebrow">${esc(city.name)}${city.admin ? ` · ${esc(city.admin)}` : ''}</span>
           <b>${text}</b>
           <small>Hőérzet ${Math.round(data.current.apparent_temperature)}° · szél ${Math.round(data.current.wind_speed_10m)} km/h</small>
         </span>

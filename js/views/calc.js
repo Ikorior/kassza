@@ -51,6 +51,10 @@ function evaluate(s) {
 
 export function renderCalc(el, ctx) {
   el.innerHTML = `
+    <div class="todo-bar">
+      <button type="button" class="btn small" data-act="back">‹ Főoldal</button>
+      <span></span>
+    </div>
     <div class="calc">
       <div class="calc-screen" aria-live="polite">
         <div class="calc-expr" id="c-expr"></div>
@@ -163,6 +167,7 @@ export function renderCalc(el, ctx) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.act === 'back') return ctx.go('home');
     if (b.dataset.k) return press(b.dataset.k);
     if (b.dataset.h != null) {
       const h = loadHist()[+b.dataset.h];

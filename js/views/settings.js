@@ -1,8 +1,8 @@
 import * as db from '../db.js';
-import { dayKey, dateTimeLabel, esc } from '../format.js';
+import { dayKey, dateTimeLabel, esc, addDays, addMonths } from '../format.js';
 import { toast, confirmDialog } from '../ui.js';
 import * as display from '../display.js';
-import { monthStartDay, setMonthStartDay, startDayText } from '../period.js';
+import { monthStartDay, setMonthStartDay, startDayText, periodOf, anchorFor } from '../period.js';
 
 const capFirst = t => t.charAt(0).toLocaleUpperCase('hu') + t.slice(1);
 
@@ -150,6 +150,16 @@ export async function renderSettings(el, ctx) {
       <p class="error" id="restore-err" role="alert" hidden style="margin-top:10px"></p>
     </section>
 
+    <section>
+      <h2>Exportálás PDF-be</h2>
+      <p class="hint">Válaszd ki, miről készüljön PDF, majd add meg az időszakot.</p>
+      <div class="pdf-btns">
+        <button type="button" class="btn" data-pdf="calendar"><span class="pdf-ico">📅</span>Naptár (találkozók, emlékeztetők)</button>
+        <button type="button" class="btn" data-pdf="expense"><span class="pdf-ico">🛍️</span>Kiadások</button>
+        <button type="button" class="btn" data-pdf="income"><span class="pdf-ico">💵</span>Bevételek</button>
+      </div>
+    </section>
+
     <!-- IDEIGLENES: a tesztidőszak után kivenni (gomb + kezelő lent, id="wipe"). -->
     <section>
       <h2>Tesztadatok törlése</h2>
@@ -233,6 +243,7 @@ export async function renderSettings(el, ctx) {
   el.onclick = async e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.pdf) return pdfDialog(b.dataset.pdf);
     if (b.dataset.toggle) {
       const cat = cats.find(c => c.id === b.dataset.toggle);
       await db.saveCategory({ ...cat, archived: !cat.archived });
@@ -333,4 +344,127 @@ export async function renderSettings(el, ctx) {
     toast(`${data.transactions.length} tétel visszatöltve`);
     again();
   };
+}
+
+/* ---------- PDF-export: időszak kiválasztása és a PDF elkészítése ---------- */
+
+async function pdfDialog(kind) {
+  const { buildPdf, loadLibs, KINDS } = await import('../pdf-export.js');
+  loadLibs().catch(() => { /* a gombnyomáskor újrapróbáljuk */ }); // közben már töltődjön
+  let d = document.getElementById('pdf-dlg');
+  if (!d) {
+    d = Object.assign(document.createElement('dialog'), { id: 'pdf-dlg' });
+    d.setAttribute('aria-labelledby', 'pdf-title');
+    document.body.append(d);
+  }
+  d.innerHTML = `
+    <form method="dialog" novalidate>
+      <p class="eyebrow">PDF készítése</p>
+      <h2 id="pdf-title">${KINDS[kind].icon} ${KINDS[kind].label}</h2>
+      <p>Mely időszak kerüljön a PDF-be?</p>
+      <div class="chips" id="pdf-quick">
+        <button type="button" class="chip" data-range="month">Ez a pénzügyi hónap</button>
+        <button type="button" class="chip" data-range="prev">Előző hónap</button>
+        <button type="button" class="chip" data-range="year">Idei év</button>
+      </div>
+      <div class="pdf-dates">
+        <label class="field"><span>Kezdő dátum</span><input type="date" id="pdf-from" required></label>
+        <label class="field"><span>Vég dátum</span><input type="date" id="pdf-to" required></label>
+      </div>
+      <p class="error" id="pdf-err" role="alert" hidden></p>
+      <p class="pdf-status" id="pdf-status" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="pdf-cancel">Mégse</button>
+        <button type="button" class="btn primary" id="pdf-go">PDF készítése</button>
+      </div>
+    </form>`;
+  const $ = id => d.querySelector('#' + id);
+  const from = $('pdf-from'), to = $('pdf-to'), go = $('pdf-go'), err = $('pdf-err'), status = $('pdf-status');
+
+  const s = await monthStartDay();
+  const anchor = anchorFor(new Date(), s);
+  const range = r => {
+    if (r === 'year') { const y = new Date().getFullYear(); return [new Date(y, 0, 1), new Date(y, 11, 31)]; }
+    const p = periodOf(r === 'prev' ? addMonths(anchor, -1) : anchor, s);
+    return [p.from, addDays(p.to, -1)];
+  };
+  let ready = null; // az elkészült PDF, ha már csak meg kell osztani
+  const reset = () => {
+    ready = null;
+    go.textContent = 'PDF készítése';
+    go.disabled = false;
+    status.hidden = true;
+    err.hidden = true;
+  };
+  const pick = r => {
+    const [a, b] = range(r);
+    from.value = dayKey(a);
+    to.value = dayKey(b);
+    for (const c of d.querySelectorAll('[data-range]')) c.setAttribute('aria-pressed', String(c.dataset.range === r));
+    reset();
+  };
+  pick('month');
+  for (const c of d.querySelectorAll('[data-range]')) c.onclick = () => pick(c.dataset.range);
+  for (const i of [from, to]) {
+    i.oninput = () => {
+      for (const c of d.querySelectorAll('[data-range]')) c.setAttribute('aria-pressed', 'false');
+      reset();
+    };
+  }
+  const close = () => { if (d.open) d.close(); };
+  $('pdf-cancel').onclick = close;
+  d.oncancel = close;
+
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const deliver = async file => {
+    // Telefonon a megosztás panel (Fájlokba mentés, AirDrop, e-mail…); gépen sima letöltés.
+    if (touch && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: file.name });
+      } catch (e) {
+        if (e.name === 'AbortError') return false;
+        download(file, file.name);
+      }
+    } else {
+      download(file, file.name);
+    }
+    return true;
+  };
+
+  go.onclick = async () => {
+    if (ready) { // második koppintás: megosztás (ehhez friss érintés kell a telefonon)
+      if (await deliver(ready.file)) { close(); toast('PDF elkészült'); }
+      return;
+    }
+    err.hidden = true;
+    if (!from.value || !to.value) { err.textContent = 'Add meg mindkét dátumot.'; err.hidden = false; return; }
+    if (from.value > to.value) { err.textContent = 'A kezdő dátum nem lehet a vég dátum után.'; err.hidden = false; return; }
+    const [fy, fm, fd] = from.value.split('-').map(Number);
+    const [ty, tm, td] = to.value.split('-').map(Number);
+    go.disabled = true;
+    go.textContent = 'Készül…';
+    try {
+      ready = await buildPdf(kind, new Date(fy, fm - 1, fd), new Date(ty, tm - 1, td));
+    } catch (e) {
+      console.error(e);
+      reset();
+      err.textContent = navigator.onLine
+        ? 'Nem sikerült elkészíteni a PDF-et. Próbáld újra.'
+        : 'Az első PDF-hez internet kell (a PDF-készítő ekkor töltődik le). Próbáld újra, ha van térerő.';
+      err.hidden = false;
+      return;
+    }
+    go.disabled = false;
+    if (touch) {
+      status.textContent = `Elkészült (${ready.pages} oldal). Koppints a Megnyitás gombra a mentéshez vagy megosztáshoz.`;
+      status.hidden = false;
+      go.textContent = 'Megnyitás / mentés';
+    } else {
+      await deliver(ready.file);
+      close();
+      toast(`PDF letöltve (${ready.pages} oldal)`);
+    }
+  };
+
+  if (!d.open) d.showModal();
 }

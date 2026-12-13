@@ -1231,3 +1231,16 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; d
 .hero .hero-icon .ico { width: 1.5rem; height: 1.5rem; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
 .hero .hero-side .ico { display: block; width: 1.375rem; height: 1.375rem; }
 .hero.contacts .hero-side { opacity: 0.75; }
+
+/* ---------- PDF-export (Beállítások) ---------- */
+.pdf-btns { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.pdf-btns .btn { justify-content: center; gap: 0.625rem; }
+.pdf-ico { display: inline-grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.5625rem; background: rgba(255, 255, 255, 0.1); font-size: 1rem; }
+#pdf-dlg { width: min(23rem, calc(100vw - 2rem)); }
+#pdf-dlg .eyebrow { margin-bottom: 0.25rem; }
+#pdf-dlg .chips { margin: 0.25rem 0 0.875rem; }
+#pdf-dlg .chip { padding: 0.4375rem 0.75rem; font-size: 0.8125rem; }
+.pdf-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.pdf-dates input { min-width: 0; width: 100%; }
+#pdf-dlg .error { margin-top: 0.75rem; }
+.pdf-status { margin: 0.75rem 0 0; padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: rgba(49, 230, 189, 0.1); color: var(--ink) !important; font-weight: 600; font-size: 0.875rem; }

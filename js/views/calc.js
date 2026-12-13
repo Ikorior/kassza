@@ -51,7 +51,7 @@ function evaluate(s) {
 
 export function renderCalc(el, ctx) {
   el.innerHTML = `
-    <div class="todo-bar">
+    <div class="todo-bar calc-bar">
       <button type="button" class="btn small" data-act="back">‹ Főoldal</button>
       <span class="calc-save">
         <button type="button" class="btn small" data-save="expense">🛍️ Kiadásként</button>

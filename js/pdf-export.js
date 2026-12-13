@@ -34,7 +34,7 @@ export function loadLibs() {
 
 const C = {
   ink: '#10231f', muted: '#5b6f6a', line: '#e3ece9', alt: '#f7fbfa', dark: '#0b2e27', head: '#0d3a31',
-  mint: '#1fc79e', mintLight: '#31e6bd', dayBg: '#e2f4ee', stripe: '#a8e3d2', pos: '#0f8a68', neg: '#c2343f', warn: '#a87a00', foot: '#e9f7f2',
+  mint: '#1fc79e', mintLight: '#31e6bd', dayBg: '#e2f4ee', frame: '#8fa39d', stripe: '#a8e3d2', pos: '#0f8a68', neg: '#c2343f', warn: '#a87a00', foot: '#e9f7f2',
 };
 const PILL = { sure: ['#d4f6ea', '#0b6e53'], maybe: ['#fff1c7', '#8a6400'], bad: ['#ffd9dc', '#a4232e'] };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -224,6 +224,8 @@ class Report {
       }
       return c ?? '';
     };
+    // Csoportosításnál a nap köré vékony szürke keret is kerül (nyomtatásban a színek elhalványulnak).
+    const box = {};
     this.doc.autoTable({
       startY: this.y,
       margin: { left: M, right: M, top: TOP, bottom: BOTTOM },
@@ -261,6 +263,12 @@ class Report {
       didDrawCell(d) {
         const { doc } = self;
         const kind = d.row.raw?.kind;
+        if (groups && d.section === 'body') {
+          const pg = doc.getCurrentPageInfo().pageNumber;
+          const b = box[pg] ??= { y0: d.cell.y, y1: 0 };
+          b.y0 = Math.min(b.y0, d.cell.y);
+          b.y1 = Math.max(b.y1, d.cell.y + d.cell.height);
+        }
         if (groups && d.section === 'body' && d.column.index === 0 && (kind === 'row' || kind === 'day')) {
           doc.setFillColor(kind === 'day' ? C.mint : C.stripe);
           doc.rect(d.cell.x, d.cell.y, 1.3, d.cell.height, 'F');
@@ -268,6 +276,9 @@ class Report {
         const r = d.cell.raw?.rich;
         if (!r || d.section !== 'body') return;
         if (r.day) {
+          doc.setDrawColor(C.frame);
+          doc.setLineWidth(0.25);
+          doc.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height);
           const y = d.cell.y + d.cell.padding('top');
           self.font(9.5, true, C.head);
           self.text(r.day[0], d.cell.x + d.cell.padding('left'), y);
@@ -308,6 +319,17 @@ class Report {
         }
       },
     });
+    if (groups) {
+      const { doc } = this;
+      const cur = doc.getCurrentPageInfo().pageNumber;
+      for (const [pg, { y0, y1 }] of Object.entries(box)) {
+        doc.setPage(Number(pg));
+        doc.setDrawColor(C.frame);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(M, y0, CW, y1 - y0, 1.2, 1.2, 'S');
+      }
+      doc.setPage(cur);
+    }
     this.y = this.doc.lastAutoTable.finalY + 2;
   }
 

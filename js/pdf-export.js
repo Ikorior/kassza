@@ -34,7 +34,7 @@ export function loadLibs() {
 
 const C = {
   ink: '#10231f', muted: '#5b6f6a', line: '#e3ece9', alt: '#f7fbfa', dark: '#0b2e27', head: '#0d3a31',
-  mint: '#1fc79e', mintLight: '#31e6bd', pos: '#0f8a68', neg: '#c2343f', warn: '#a87a00', foot: '#e9f7f2',
+  mint: '#1fc79e', mintLight: '#31e6bd', dayBg: '#e2f4ee', stripe: '#a8e3d2', pos: '#0f8a68', neg: '#c2343f', warn: '#a87a00', foot: '#e9f7f2',
 };
 const PILL = { sure: ['#d4f6ea', '#0b6e53'], maybe: ['#fff1c7', '#8a6400'], bad: ['#ffd9dc', '#a4232e'] };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -89,30 +89,41 @@ class Report {
 
   header(title, sub, from, to) {
     const { doc } = this;
-    const y = this.y, h = 24;
+    // Egyszínű sötét sáv: balra logó + cím, jobbra (elválasztó vonal után) időszak és készítés ideje.
+    const y = this.y, h = 24, pad = 5;
     doc.setFillColor(C.dark);
     doc.roundedRect(M, y, CW, h, 3, 3, 'F');
-    doc.setFillColor('#13574a');
-    doc.roundedRect(M + CW * 0.62, y, CW * 0.38, h, 3, 3, 'F');
-    doc.rect(M + CW * 0.62, y, 4, h, 'F');
-    doc.setFillColor(C.mint);
-    doc.roundedRect(M + 5, y + 8, 8, 8, 2, 2, 'F');
-    this.font(11, true, '#062a22');
-    this.text('K', M + 9, y + 9.6, { align: 'center' });
-    this.font(9, true, '#f3fffb');
-    this.text('Kassza', M + 15.5, y + 10);
-    this.font(14, true, '#f3fffb');
-    this.text(title, M + 36, y + 6.5);
-    this.font(8, false, '#9fd9c9');
-    this.text(sub, M + 36, y + 13.5);
     const now = new Date();
     const rows = [['Időszak', `${dot(from)} – ${dot(to)}`], ['Készült', `${dot(now)} ${hm(now)}`]];
+    this.font(8, true);
+    const rw = Math.max(...rows.map(([, v]) => doc.getTextWidth(v)));
+    const rx = M + CW - pad;            // jobb oldali blokk jobb széle
+    const divX = rx - rw - pad;         // elválasztó vonal
+    doc.setDrawColor('#1f5a4c');
+    doc.setLineWidth(0.3);
+    doc.line(divX, y + 5, divX, y + h - 5);
     rows.forEach(([k, v], i) => {
+      const ty = y + 5.2 + i * 7.6;
       this.font(6.5, true, C.mintLight);
-      this.text(k.toLocaleUpperCase('hu'), M + CW - 4, y + 4 + i * 8.2, { align: 'right' });
+      this.text(k.toLocaleUpperCase('hu'), divX + pad, ty);
       this.font(8, true, '#f3fffb');
-      this.text(v, M + CW - 4, y + 6.9 + i * 8.2, { align: 'right' });
+      this.text(v, divX + pad, ty + 2.9);
     });
+    // Logó
+    const ls = 10, lx = M + pad, ly = y + (h - ls) / 2;
+    doc.setFillColor(C.mint);
+    doc.roundedRect(lx, ly, ls, ls, 2.4, 2.4, 'F');
+    this.font(13, true, '#062a22');
+    this.text('K', lx + ls / 2, y + h / 2, { align: 'center', baseline: 'middle' });
+    // Cím + alcím, a rendelkezésre álló szélességhez igazítva
+    const tx = lx + ls + 4.5, maxW = divX - tx - 4;
+    let size = 14;
+    this.font(size, true);
+    while (size > 10 && doc.getTextWidth(title) > maxW) this.font(size -= 0.5, true);
+    this.font(size, true, '#f3fffb');
+    this.text(doc.splitTextToSize(title, maxW)[0], tx, y + 6.8);
+    this.font(8, false, '#9fd9c9');
+    this.text(doc.splitTextToSize(sub, maxW)[0], tx, y + 6.8 + size * PT * 1.25 + 1.2);
     this.y = y + h + 4;
   }
 
@@ -178,8 +189,34 @@ class Report {
   }
 
   // Táblázat. Egy cella lehet sima szöveg, vagy „gazdag” cella: { lines: [[szöveg, méret, félkövér, szín, áthúzott]], pill: [szöveg, állapot] }.
-  table({ head, body, foot, widths, align = {}, tableWidth }) {
+  // Csoportosításhoz (groups: true) a sor lehet napfejléc ({ day: [bal, jobb] }) vagy térköz ({ spacer: true });
+  // ilyenkor minden sor bal szélén színes csík jelzi, melyik naphoz tartozik.
+  // Előre megbecsüli a sorok magasságát (ahogy az AutoTable számolja: a cella teljes szövege 9-es félkövérrel),
+  // hogy egy nap találkozói lehetőleg ne törjenek két oldalra.
+  estimate(rows, widths) {
+    const fixed = widths.filter(w => w !== 'auto').reduce((a, b) => a + b, 0);
+    const ws = widths.map(w => (w === 'auto' ? CW - fixed : w));
+    const lh = size => size * PT * this.doc.getLineHeightFactor();
+    let h = 0;
+    for (const r of rows) {
+      if (r.day) { h += 4.4 + lh(9.5); continue; }
+      this.font(9, true);
+      h += Math.max(...r.map((c, i) => {
+        const text = typeof c === 'object' ? [...(c.pill ? [c.pill[0]] : []), ...c.lines.map(l => l[0])].join('\n') : String(c ?? '');
+        return 4 + this.doc.splitTextToSize(text, ws[i] - (i === 0 ? 6 : 4)).length * lh(9);
+      }));
+    }
+    return h;
+  }
+
+  table({ head, body, foot, widths, align = {}, tableWidth, groups = false, showHead = 'everyPage' }) {
     const self = this;
+    const n = head.length;
+    const row = r => {
+      if (r.day) return Object.assign([{ content: r.day[0], colSpan: n, rich: r, styles: { fillColor: rgb(C.dayBg), lineWidth: 0, cellPadding: { top: 2.2, bottom: 2.2, left: 4, right: 2 } } }], { kind: 'day' });
+      if (r.spacer) return Object.assign([{ content: '', colSpan: n, styles: { minCellHeight: 3, cellPadding: 0, fontSize: 1, fillColor: false, lineWidth: 0 } }], { kind: 'spacer' });
+      return Object.assign(r.map(cell), { kind: 'row' });
+    };
     const cell = c => {
       if (c && typeof c === 'object') {
         const parts = [...(c.pill ? [c.pill[0]] : []), ...c.lines.map(l => l[0])];
@@ -193,11 +230,11 @@ class Report {
       tableWidth: tableWidth ?? 'auto',
       theme: 'plain',
       head: [head],
-      body: body.map(r => r.map(cell)),
+      body: body.map(row),
       // Összesítő sor: a felirat az utolsó oszlopig ér, az összeg jobbra igazítva.
       foot: foot ? [[{ content: foot[0], colSpan: head.length - 1 }, { content: foot[1], styles: { halign: 'right' } }]] : undefined,
       showFoot: 'lastPage',
-      showHead: 'everyPage',
+      showHead,
       rowPageBreak: 'avoid',
       styles: {
         font: 'Roboto', fontSize: 8.5, textColor: rgb(C.ink), cellPadding: { top: 2, bottom: 2, left: 2, right: 2 },
@@ -205,25 +242,39 @@ class Report {
       },
       headStyles: { fillColor: rgb(C.head), textColor: rgb('#e9fff8'), fontStyle: 'bold', fontSize: 7, lineWidth: 0 },
       footStyles: { fillColor: rgb(C.foot), fontStyle: 'bold', fontSize: 9.5, lineWidth: 0 },
-      alternateRowStyles: { fillColor: rgb(C.alt) },
+      alternateRowStyles: groups ? {} : { fillColor: rgb(C.alt) },
       columnStyles: Object.fromEntries(head.map((_, i) => [i, {
         ...(widths?.[i] ? { cellWidth: widths[i] } : {}),
         ...(align[i] ? { halign: align[i] } : {}),
+        ...(groups && i === 0 ? { cellPadding: { top: 2, bottom: 2, left: 4, right: 2 } } : {}),
       }])),
       didParseCell(d) {
         if (d.section === 'head') {
           d.cell.text = d.cell.text.map(t => t.toLocaleUpperCase('hu'));
           if (align[d.column.index]) d.cell.styles.halign = align[d.column.index];
         }
-        if (d.cell.raw?.rich) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fontSize = 9; }
+        if (d.cell.raw?.rich) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fontSize = d.cell.raw.rich.day ? 9.5 : 9; }
       },
       willDrawCell(d) {
         if (d.cell.raw?.rich) d.cell.text = [];
       },
       didDrawCell(d) {
+        const { doc } = self;
+        const kind = d.row.raw?.kind;
+        if (groups && d.section === 'body' && d.column.index === 0 && (kind === 'row' || kind === 'day')) {
+          doc.setFillColor(kind === 'day' ? C.mint : C.stripe);
+          doc.rect(d.cell.x, d.cell.y, 1.3, d.cell.height, 'F');
+        }
         const r = d.cell.raw?.rich;
         if (!r || d.section !== 'body') return;
-        const { doc } = self;
+        if (r.day) {
+          const y = d.cell.y + d.cell.padding('top');
+          self.font(9.5, true, C.head);
+          self.text(r.day[0], d.cell.x + d.cell.padding('left'), y);
+          self.font(8.5, true, C.muted);
+          self.text(r.day[1], d.cell.x + d.cell.width - d.cell.padding('right'), y + 0.4, { align: 'right' });
+          return;
+        }
         const p = d.cell.padding.bind(d.cell);
         const right = d.cell.styles.halign === 'right';
         const w = d.cell.width - p('left') - p('right');
@@ -282,6 +333,31 @@ const groupSum = (list, key) => {
   return [...m].sort((a, b) => b[1] - a[1]);
 };
 
+// Egy találkozó sora a naptár PDF-ben (a dátum a napfejlécben van).
+function apptRow(x) {
+  const bad = x.status === 'bad';
+  const muted = bad ? '#8b9a96' : C.ink;
+  const fees = [];
+  if (x.rate) fees.push(`${durLabel(x.duration)} × ${ft(x.rate)}`);
+  for (const [k, l] of [['travel', 'kiszállás'], ['white', 'fehér'], ['extra', 'extra'], ['tip', 'borravaló']]) {
+    if (x[k]) fees.push(`${l} ${ft(x[k])}`);
+  }
+  if (!fees.length && x.amount) fees.push('Rögzített összeg');
+  const conf = [x.confirm1, x.confirm2].filter(Boolean).sort().map(confirmText);
+  const det = [
+    x.address && `Cím: ${x.address}`,
+    conf.length && `SMS-megerősítés: ${conf.join(', ')}`,
+    x.note && `Megjegyzés: ${x.note}`,
+  ].filter(Boolean);
+  return [
+    { lines: [[`${x.time}–${x.arriveTo || endTime(x.time, 60)}`, 8.5, true, muted, bad], ['érkezés', 7.5, false, C.muted]] },
+    { lines: [[x.name || '(név nélkül)', 9, true, muted, bad], ...det.map(t => [t, 7.5, false, C.muted])] },
+    { pill: [STATUS[x.status]?.short ?? x.status, x.status], lines: [[durLabel(x.duration || 0), 7.5, false, C.muted]] },
+    { lines: fees.map(t => [t, 7.8, false, bad ? '#8b9a96' : '#33524b']) },
+    { lines: [[ft(x.amount), 9, true, muted, bad], [x.incomeTxId ? 'Bevételként mentve' : '–', 7.2, false, x.incomeTxId ? C.pos : C.muted]] },
+  ];
+}
+
 async function calendarReport(lib, from, to) {
   const a = dayKey(from), b = dayKey(to);
   const all = (await db.getAppts()).filter(x => x.date >= a && x.date <= b)
@@ -301,36 +377,36 @@ async function calendarReport(lib, from, to) {
   r.heading('Találkozók');
   if (!appts.length) r.note('Ebben az időszakban nincs találkozó.');
   else {
-    r.table({
-      head: ['Dátum', 'Időpont', 'Ügyfél és részletek', 'Állapot', 'Díjak', 'Összes díj'],
-      widths: [21, 22, 'auto', 22, 34, 27],
-      align: { 5: 'right' },
-      body: appts.map(x => {
-        const bad = x.status === 'bad';
-        const muted = bad ? '#8b9a96' : C.ink;
-        const d = dayOf(x.date);
-        const fees = [];
-        if (x.rate) fees.push(`${durLabel(x.duration)} × ${ft(x.rate)}`);
-        for (const [k, l] of [['travel', 'kiszállás'], ['white', 'fehér'], ['extra', 'extra'], ['tip', 'borravaló']]) {
-          if (x[k]) fees.push(`${l} ${ft(x[k])}`);
-        }
-        if (!fees.length && x.amount) fees.push('Rögzített összeg');
-        const conf = [x.confirm1, x.confirm2].filter(Boolean).sort().map(confirmText);
-        const det = [
-          x.address && `Cím: ${x.address}`,
-          conf.length && `SMS-megerősítés: ${conf.join(', ')}`,
-          x.note && `Megjegyzés: ${x.note}`,
-        ].filter(Boolean);
-        return [
-          { lines: [[dot(d), 8.5, true, muted, bad], [wday(d), 7.5, false, C.muted]] },
-          { lines: [[`${x.time}–${x.arriveTo || endTime(x.time, 60)}`, 8.5, true, muted, bad], ['érkezés', 7.5, false, C.muted]] },
-          { lines: [[x.name || '(név nélkül)', 9, true, muted, bad], ...det.map(t => [t, 7.5, false, C.muted])] },
-          { pill: [STATUS[x.status]?.short ?? x.status, x.status], lines: [[durLabel(x.duration || 0), 7.5, false, C.muted]] },
-          { lines: fees.map(t => [t, 7.8, false, bad ? '#8b9a96' : '#33524b']) },
-          { lines: [[ft(x.amount), 9, true, muted, bad], [x.incomeTxId ? 'Bevételként mentve' : '–', 7.2, false, x.incomeTxId ? C.pos : C.muted]] },
-        ];
-      }),
-      foot: ['Biztos találkozók összesen', ft(sum(by('sure')))],
+    // Napok szerint csoportosítva: napfejléc (dátum, nap, darabszám, a nap díja), alatta a nap találkozói.
+    const days = [];
+    for (const x of appts) {
+      if (days.at(-1)?.date !== x.date) days.push({ date: x.date, list: [] });
+      days.at(-1).list.push(x);
+    }
+    // Minden nap külön kis táblázat. Ha a nap már nem fér ki az oldalon (de egy oldalon elférne),
+    // új oldalon kezdődik, a fejléccel együtt; így egy nap találkozói egyben maradnak.
+    const head = ['Időpont', 'Ügyfél és részletek', 'Állapot', 'Díjak', 'Összes díj'];
+    const widths = [24, 'auto', 23, 36, 28];
+    const headH = 4 + 7 * PT * 1.2;
+    days.forEach(({ date, list }, i) => {
+      const d = dayOf(date);
+      const live = list.filter(x => x.status !== 'bad');
+      const info = [`${list.length} találkozó`, live.length ? ft(sum(live)) : null].filter(Boolean).join(' · ');
+      const rows = [{ day: [`${dot(d)}  ${wday(d)}`, info] }, ...list.map(apptRow)];
+      const last = i === days.length - 1;
+      const h = r.estimate(rows, widths) + (last ? 10 : 0);
+      let top = i === 0;
+      if (!top && r.y + h > H - BOTTOM && headH + h <= H - BOTTOM - TOP) {
+        r.doc.addPage();
+        r.y = TOP;
+        top = true;
+      }
+      r.table({
+        head, widths, align: { 4: 'right' }, groups: true, body: rows,
+        showHead: top ? 'firstPage' : 'never',
+        foot: last ? ['Biztos találkozók összesen', ft(sum(by('sure')))] : undefined,
+      });
+      r.y += 1;
     });
   }
 

@@ -367,15 +367,17 @@ async function renderWeather(el, ctx) {
   const city = await resolveCity(await db.getMeta('weatherCity'));
   el.innerHTML = `
     <div class="todo-bar">
-      <button type="button" class="btn small" id="wx-back">‹ Főoldal</button>
-      <span>${city ? esc(city.name) : ''}</span>
+      <div class="bar-left">
+        <button type="button" class="btn small" id="wx-back">‹ Főoldal</button>
+        <button type="button" class="btn small" id="wx-here">📍 Saját helyzetem</button>
+      </div>
+      <span class="bar-city">${city ? esc(city.name) : ''}</span>
     </div>
     <label class="field">
       <span>Település keresése</span>
       <input id="wx-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="pl. Tatabánya">
     </label>
     <ul class="list wx-results" id="wx-res" hidden></ul>
-    <button type="button" class="btn small" id="wx-here" style="margin-top:0.75rem">📍 Saját helyzetem</button>
     <p class="error" id="wx-err" role="alert" hidden style="margin-top:0.75rem"></p>
     <div id="wx-detail">${city ? '<p class="hint" style="margin-top:1rem">Betöltés…</p>' : '<div class="empty"><p>Válassz települést az időjárás megjelenítéséhez.</p></div>'}</div>`;
 

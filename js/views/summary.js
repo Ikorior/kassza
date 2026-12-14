@@ -40,13 +40,11 @@ export async function renderDay(el, ctx) {
   el.innerHTML = `
     <div class="pager">
       <button type="button" data-step="-1" aria-label="Előző nap">‹</button>
-      <div class="pager-mid">
+      <label class="pager-mid pager-box">
         <input type="date" id="day-pick" aria-label="Nap kiválasztása" value="${dayKey(day)}">
-      </div>
+        <small>${weekday(day)}${isToday ? ' · ma' : ''}</small>
+      </label>
       <button type="button" data-step="1" aria-label="Következő nap">›</button>
-    </div>
-    <div class="pager-extra">
-      <small class="hint">${weekday(day)}${isToday ? ' · ma' : ''}</small>
     </div>
     ${isToday ? '' : `<div class="pager-extra"><button type="button" class="btn small" id="today">Ugrás a mai napra</button></div>`}
     ${cards(totals(txs))}

@@ -285,8 +285,8 @@ function renderMonth(body, cal, all, today) {
   for (let d = gridStart; d <= gridEnd; d = addDays(d, 1)) {
     const k = dayKey(d);
     const list = map.get(k) ?? [];
-    const dots = list.slice(0, 3).map(a => `<i class="dot s-${isRem(a) ? 'rem' : a.status}"></i>`).join('')
-      + (list.length > 3 ? `<small>+${list.length - 3}</small>` : '');
+    // Minden eseménynek van pöttye; ha nem férnek el egymás mellett, új sorba törnek, és a hét sora megnő.
+    const dots = list.map(a => `<i class="dot s-${isRem(a) ? 'rem' : a.status}"></i>`).join('');
     const label = `${longDay(d)}${list.length ? `, ${countLabel(list)}` : ''}`;
     // A kék keret a munkás (találkozós) napoké; a csak emlékeztetős napot a pont jelzi.
     const work = list.some(a => !isRem(a));

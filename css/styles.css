@@ -585,7 +585,7 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
   padding: 0 0 0.1875rem;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 0.625rem rgba(65, 105, 225, 0.85);
 }
-.mon-cell .dots .dot { width: 0.75rem; height: 0.75rem; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35); }
+.mon-cell .dots .dot { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35); }
 .mon-cell.out { opacity: 0.4; }
 .mon-cell .num { font-weight: 700; font-size: 0.9375rem; font-variant-numeric: tabular-nums; line-height: 1.5rem; min-width: 1.5rem; }
 .mon-cell.today .num { border-radius: 999px; background: var(--accent); color: var(--accent-ink); }

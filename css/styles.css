@@ -562,7 +562,7 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 .mon-wd { padding: 0.25rem 0; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
 .mon-cell {
   min-width: 0;
-  min-height: auto; /* több sornyi pöttynél a tartalomhoz nő */
+  min-height: auto; /* ha a „+szám” új sorba kerül, a cella a tartalomhoz nő */
   aspect-ratio: 1 / 1.15;
   display: flex;
   flex-direction: column;
@@ -590,6 +590,7 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 .mon-cell .num { font-weight: 700; font-size: 0.9375rem; font-variant-numeric: tabular-nums; line-height: 1.5rem; min-width: 1.5rem; }
 .mon-cell.today .num { border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .mon-cell .dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.1875rem 0.125rem; }
+.mon-cell .dots small { font-size: 0.6875rem; font-weight: 700; line-height: 1; color: var(--ink, #fff); }
 
 /* Keresés: a megbízhatósági chipek a saját színükkel */
 .st-chip { color: var(--c); font-weight: 600; }

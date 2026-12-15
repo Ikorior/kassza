@@ -11,36 +11,34 @@ const norm = s => String(s ?? '').toLocaleLowerCase('hu').normalize('NFD').repla
 
 function presets() {
   const now = new Date();
-  const monday = addDays(now, -((now.getDay() + 6) % 7));
   return [
     ['today', 'Ma', dayKey(now), dayKey(now)],
-    // A hét / hónap / év végéig, hogy a későbbi napokra szóló emlékeztetők is benne legyenek.
-    ['week', 'Ez a hét', dayKey(monday), dayKey(addDays(monday, 6))],
+    // A hónap végéig, hogy a későbbi napokra szóló emlékeztetők is benne legyenek.
     ['month', 'Ez a hónap', dayKey(startOfMonth(now)), dayKey(addDays(addMonths(startOfMonth(now), 1), -1))],
     ['prev', 'Előző hónap', dayKey(addMonths(startOfMonth(now), -1)), dayKey(addDays(startOfMonth(now), -1))],
-    ['year', 'Idén', dayKey(new Date(now.getFullYear(), 0, 1)), dayKey(new Date(now.getFullYear(), 11, 31))],
     ['all', 'Minden', '', ''],
   ];
 }
 
 export async function renderSearch(el, ctx) {
   // A szűrők megmaradnak, ha szerkesztés után visszatérünk ide.
-  const f = (ctx.state.search ??= { preset: 'month', from: presets()[2][2], to: presets()[2][3], type: 'all', q: '' });
+  const [, , monthFrom, monthTo] = presets().find(p => p[0] === 'month');
+  const f = (ctx.state.search ??= { preset: 'month', from: monthFrom, to: monthTo, type: 'all', q: '' });
 
   el.innerHTML = `
     <div class="stack">
-      <label class="field">
-        <span>Keresés</span>
-        <input id="q" type="search" autocomplete="off" enterkeyhint="search" value="${esc(f.q)}"
-               placeholder="Ügyfél, megjegyzés, emlékeztető, típus vagy összeg">
-      </label>
-
       <div class="seg four" role="group" aria-label="Tétel típusa">
         <button type="button" data-ftype="all">Mind</button>
         <button type="button" data-ftype="income">Bevétel</button>
         <button type="button" data-ftype="expense">Kiadás</button>
         <button type="button" data-ftype="reminder">Emlékeztető</button>
       </div>
+
+      <label class="field">
+        <span>Keresés</span>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search" value="${esc(f.q)}"
+               placeholder="Ügyfél, megjegyzés, emlékeztető, típus vagy összeg">
+      </label>
 
       <div class="field">
         <span id="period-label">Időszak</span>

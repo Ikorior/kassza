@@ -42,7 +42,7 @@ export async function renderSearch(el, ctx) {
 
       <div class="field">
         <span id="period-label">Időszak</span>
-        <div class="chips" role="group" aria-labelledby="period-label">
+        <div class="chips fill" role="group" aria-labelledby="period-label">
           ${presets().map(([id, label]) => `<button type="button" class="chip" data-preset="${id}">${label}</button>`).join('')}
         </div>
       </div>

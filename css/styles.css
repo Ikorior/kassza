@@ -558,11 +558,11 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 .appt-mini .a { font-weight: 600; font-size: 0.875rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* Havi nézet */
-.mon-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; align-items: stretch; justify-items: stretch; grid-template-rows: auto; grid-auto-rows: minmax(3.25rem, auto); }
+.mon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; }
 .mon-wd { padding: 0.25rem 0; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
 .mon-cell {
   min-width: 0;
-  min-height: auto; /* ha a „+szám” új sorba kerül, a cella a tartalomhoz nő */
+  min-height: 3.25rem;
   aspect-ratio: 1 / 1.15;
   display: flex;
   flex-direction: column;
@@ -582,15 +582,15 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 .mon-cell.wd.has-rem, .mon-cell.we.has-rem { background: #6a4bb8; }
 .mon-cell.has-appt {
   border: 6px solid #4169e1;
-  padding: 0 0 0.1875rem;
+  padding: 0;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 0.625rem rgba(65, 105, 225, 0.85);
 }
 .mon-cell .dots .dot { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35); }
 .mon-cell.out { opacity: 0.4; }
 .mon-cell .num { font-weight: 700; font-size: 0.9375rem; font-variant-numeric: tabular-nums; line-height: 1.5rem; min-width: 1.5rem; }
 .mon-cell.today .num { border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
-.mon-cell .dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.1875rem 0.125rem; }
-.mon-cell .dots small { font-size: 0.6875rem; font-weight: 700; line-height: 1; color: var(--ink, #fff); }
+.mon-cell .dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.125rem; }
+.mon-cell .dots small { font-size: 0.625rem; color: var(--muted); }
 
 /* Keresés: a megbízhatósági chipek a saját színükkel */
 .st-chip { color: var(--c); font-weight: 600; }
@@ -1131,8 +1131,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; d
   .tabs svg { width: 1.25rem; height: 1.25rem; }
   main { padding-bottom: 1rem; }
   /* Havi naptár: laposabb napcellák, hogy több hét férjen ki */
-  .mon-grid { grid-auto-rows: minmax(2.75rem, auto); }
-  .mon-cell { aspect-ratio: 2 / 1; }
+  .mon-cell { aspect-ratio: 2 / 1; min-height: 2.75rem; }
   /* Főoldal csempéi két oszlopban */
   main > div:has(> .hero) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.75rem; align-items: stretch; }
   main > div:has(> .hero) > h2, main > div:has(> .hero) > :not(.hero) { grid-column: 1 / -1; }

@@ -1,4 +1,4 @@
-// Pénzügyi hónap (a Havi és a Grafikon lap közös időszaka).
+// Pénzügyi hónap (a Főoldal és a Havi lap közös időszaka).
 // Egy hónap a kezdőnaptól (1–28) a következő hónap kezdőnapja előtti napig tart.
 // Alapból 8-ától a következő hónap 7-éig. A kezdőnap közös (mindkét telefonon ugyanaz),
 // és a Beállításokban módosítható.

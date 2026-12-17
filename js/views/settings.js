@@ -79,7 +79,7 @@ export async function renderSettings(el, ctx) {
             `<option value="${d}" ${d === monthStart ? 'selected' : ''}>${d === 1 ? '1. (naptári hónap)' : `${d}.`}</option>`).join('')}
         </select>
       </label>
-      <p class="hint" id="month-start-hint" style="margin-top:0.5rem">${capFirst(startDayText(monthStart))}. A Havi és a Grafikon lap ehhez igazodik${db.cloud ? ', mindkét telefonon' : ''}.</p>
+      <p class="hint" id="month-start-hint" style="margin-top:0.5rem">${capFirst(startDayText(monthStart))}. A Főoldal és a Havi lap ehhez igazodik${db.cloud ? ', mindkét telefonon' : ''}.</p>
     </section>
 
     <section>
@@ -218,9 +218,9 @@ export async function renderSettings(el, ctx) {
   el.querySelector('#month-start').addEventListener('change', async e => {
     const day = Number(e.target.value);
     await setMonthStartDay(day);
-    ctx.state.monthSet = false; // a Havi és Grafikon lap a mai napot tartalmazó hónapra álljon
+    ctx.state.monthSet = false; // a Havi lap a mai napot tartalmazó hónapra álljon
     el.querySelector('#month-start-hint').textContent =
-      `${capFirst(startDayText(day))}. A Havi és a Grafikon lap ehhez igazodik${db.cloud ? ', mindkét telefonon' : ''}.`;
+      `${capFirst(startDayText(day))}. A Főoldal és a Havi lap ehhez igazodik${db.cloud ? ', mindkét telefonon' : ''}.`;
     toast('Pénzügyi hónap módosítva');
   });
 

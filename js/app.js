@@ -3,7 +3,6 @@ import * as db from './db.js';
 import { toast } from './ui.js';
 import { renderEntry } from './views/entry.js';
 import { renderDay, renderMonth } from './views/summary.js';
-import { renderCharts } from './views/charts.js';
 import { renderSettings } from './views/settings.js';
 import { renderLogin } from './views/login.js';
 import { renderSearch } from './views/search.js';
@@ -23,7 +22,6 @@ const TABS = {
   day: { title: 'Napi összesítő', render: renderDay },
   search: { title: 'Keresés és lista', render: renderSearch },
   month: { title: 'Havi összesítő', render: renderMonth },
-  charts: { title: 'Grafikonok', render: renderCharts },
   todos: { title: 'Teendők', render: renderTodos },
   calendar: { title: 'Naptár', render: renderCalendar },
   settings: { title: 'Beállítások', render: renderSettings },
@@ -140,7 +138,7 @@ async function runAutoIncome() {
   toast(saved.length === 1
     ? `Bevétel automatikusan mentve: ${saved[0].clientName} – ${ft(saved[0].amount)}`
     : `${saved.length} találkozó bevétele automatikusan mentve`);
-  if (['home', 'day', 'month', 'charts', 'calendar', 'search'].includes(state.tab) && !isBusy()) {
+  if (['home', 'day', 'month', 'calendar', 'search'].includes(state.tab) && !isBusy()) {
     go(state.tab, { keepScroll: true, weather: state.weather });
   }
 }
@@ -188,7 +186,7 @@ refreshBtn.addEventListener('click', async () => {
 /* ----- Lebegő + gomb: új tétel (a listanézetekben) ----- */
 
 const fab = document.getElementById('fab');
-const FAB_TABS = ['home', 'day', 'search', 'month', 'charts'];
+const FAB_TABS = ['home', 'day', 'search', 'month'];
 function updateFab() {
   const show = FAB_TABS.includes(state.tab) && !state.weather;
   fab.hidden = !show;
@@ -255,7 +253,7 @@ db.onChange(() => {
   // A naptárat sem, ha épp egy találkozót szerkesztünk.
   const editingAppt = !!document.querySelector('#appt-form');
   updateHeader();
-  if ((['home', 'day', 'month', 'charts'].includes(state.tab) && !typing
+  if ((['home', 'day', 'month'].includes(state.tab) && !typing
        || (['todos', 'calendar'].includes(state.tab) && !typing && !editingAppt))
       && !document.querySelector('dialog[open]')) {
     // A nyitott al-nézetek (időjárás, teendőlista) megmaradnak.

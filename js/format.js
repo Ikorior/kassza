@@ -20,7 +20,6 @@ export const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1
 export const weekday = d => d.toLocaleDateString('hu-HU', { weekday: 'long' });
 export const dayShort = d => d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' });
 export const monthLabel = d => d.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' });
-export const monthShort = d => d.toLocaleDateString('hu-HU', { month: 'short' });
 export const dateTimeLabel = d => d.toLocaleString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 // Számjegyek ezres tagolással, beírás közben: "12000" -> "12 000"

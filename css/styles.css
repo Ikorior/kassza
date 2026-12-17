@@ -92,7 +92,7 @@ main {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
@@ -367,18 +367,12 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 .empty { padding: 2.25rem 0.5rem; text-align: center; color: var(--muted); }
 .empty p { margin-bottom: 1rem; }
 
-/* ---------- Grafikonok ---------- */
+/* ---------- Kördiagram ---------- */
 
 .chart { padding: 0.875rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart text { fill: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
-.chart .grid { stroke: var(--line); stroke-width: 1; }
-.b-pos { fill: var(--pos); }
-.b-neg { fill: var(--neg); }
-.key { display: flex; gap: 1rem; margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--muted); }
-.key i, .legend i { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 0.1875rem; margin-right: 0.375rem; }
-.key .k-pos { background: var(--pos); }
-.key .k-neg { background: var(--neg); }
+.legend i { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 0.1875rem; margin-right: 0.375rem; }
 
 .donut { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .donut svg { width: 8.25rem; flex: none; }

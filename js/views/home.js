@@ -5,7 +5,7 @@ import { icon, wxIconName } from '../icons.js';
 import * as db from '../db.js';
 import { ft, signed, dayKey, pad, startOfDay, addDays, esc, totals } from '../format.js';
 import { monthStartDay, periodOf, anchorFor, rangeText } from '../period.js';
-import { donut } from './charts.js';
+import { donut } from '../donut.js';
 import { infoDialog } from '../ui.js';
 
 const PERIODS = [['day', 'Napi'], ['week', 'Heti'], ['month', 'Havi'], ['all', 'Összes']];

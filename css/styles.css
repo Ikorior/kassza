@@ -587,6 +587,13 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 }
 .mon-cell .dots .dot { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35); }
 .mon-cell.out { opacity: 0.4; }
+/* Elmúlt, üres nap: nagy piros X a cellán, sötét szegéllyel, hogy a piros hétvégén is látsszon; a szám fölötte marad. */
+.mon-cell.empty-past { position: relative; }
+.mon-cell.empty-past::after {
+  content: ""; position: absolute; inset: 0.25rem; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke-linecap='round'%3E%3Cpath d='M5 5 35 35M35 5 5 35' stroke='%23071a16' stroke-opacity='.75' stroke-width='8'/%3E%3Cpath d='M5 5 35 35M35 5 5 35' stroke='%23ff3b47' stroke-width='5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.mon-cell.empty-past .num { position: relative; z-index: 1; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
 .mon-cell .num { font-weight: 700; font-size: 0.9375rem; font-variant-numeric: tabular-nums; line-height: 1.5rem; min-width: 1.5rem; }
 .mon-cell.today .num { border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .mon-cell .dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.125rem; }

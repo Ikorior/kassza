@@ -287,11 +287,12 @@ function renderMonth(body, cal, all, today) {
     const list = map.get(k) ?? [];
     const dots = list.slice(0, 3).map(a => `<i class="dot s-${isRem(a) ? 'rem' : a.status}"></i>`).join('')
       + (list.length > 3 ? `<small>+${list.length - 3}</small>` : '');
-    const label = `${longDay(d)}${list.length ? `, ${countLabel(list)}` : ''}`;
+    const empty = k < today && !list.length; // elmúlt nap, amin nem volt semmi: piros X
+    const label = `${longDay(d)}${list.length ? `, ${countLabel(list)}` : ''}${empty ? ', üres nap volt' : ''}`;
     // A kék keret a munkás (találkozós) napoké; a csak emlékeztetős napot a pont jelzi.
     const work = list.some(a => !isRem(a));
     cells.push(`
-      <button type="button" class="mon-cell ${d.getDay() % 6 === 0 ? 'we' : 'wd'}${work ? ' has-appt' : ''}${list.some(isRem) ? ' has-rem' : ''}${d.getMonth() !== first.getMonth() ? ' out' : ''}${k === today ? ' today' : ''}"
+      <button type="button" class="mon-cell ${d.getDay() % 6 === 0 ? 'we' : 'wd'}${work ? ' has-appt' : ''}${list.some(isRem) ? ' has-rem' : ''}${d.getMonth() !== first.getMonth() ? ' out' : ''}${k === today ? ' today' : ''}${empty ? ' empty-past' : ''}"
               data-goday="${k}" aria-label="${label}">
         <span class="num">${d.getDate()}</span><span class="dots">${dots}</span>
       </button>`);

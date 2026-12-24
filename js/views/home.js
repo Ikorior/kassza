@@ -122,12 +122,14 @@ export async function renderHome(el, ctx) {
       <span class="hero-side" id="wx-temp"></span>
     </button>
 
+    <div class="hero-row">
     <section class="hero nameday" aria-live="polite">
       <span class="hero-icon">${icon('gift')}</span>
       <span class="hero-main">
         <span class="eyebrow">Mai névnap <span class="nd-date">${new Date().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' })}</span></span>
         <b id="nd-names">…</b>
         <small id="nd-clients"></small>
+        <small class="nd-hit" id="nd-hit" hidden></small>
       </span>
     </section>
 
@@ -158,7 +160,8 @@ export async function renderHome(el, ctx) {
         <b>Számológép</b>
       </span>
       <span class="hero-side" aria-hidden="true">${icon('chevron')}</span>
-    </button>`;
+    </button>
+    </div>`;
 
   el.onclick = e => {
     const b = e.target.closest('button');
@@ -253,6 +256,9 @@ async function fillNamedays(el) {
     // Mentett ügyfelek, akiknek ma névnapjuk van (a név bármelyik tagja egyezik).
     const wanted = new Set(list.map(norm));
     const matches = (await db.getClients()).filter(c => c.split(/\s+/).some(part => wanted.has(norm(part))));
+    const hit = el.querySelector('#nd-hit');
+    hit.hidden = !matches.length;
+    hit.textContent = matches.length ? `🎉 ${matches.length} ügyfél` : '';
     clientsEl.textContent = matches.length
       ? `Ma névnapja van: ${matches.join(', ')}`
       : 'Ma nincs egyező nevű mentett ügyfél';

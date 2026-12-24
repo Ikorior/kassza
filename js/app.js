@@ -197,7 +197,7 @@ refreshBtn.addEventListener('click', async () => {
 /* ----- Lebegő + gomb: új tétel (a listanézetekben) ----- */
 
 const fab = document.getElementById('fab');
-const FAB_TABS = ['home', 'day', 'search', 'month'];
+const FAB_TABS = ['day', 'search', 'month'];
 function updateFab() {
   const show = FAB_TABS.includes(state.tab) && !state.weather;
   fab.hidden = !show;

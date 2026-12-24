@@ -367,21 +367,9 @@ input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color:
 .empty { padding: 2.25rem 0.5rem; text-align: center; color: var(--muted); }
 .empty p { margin-bottom: 1rem; }
 
-/* ---------- Kördiagram ---------- */
-
 .chart { padding: 0.875rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart text { fill: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
-.legend i { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 0.1875rem; margin-right: 0.375rem; }
-
-.donut { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.donut svg { width: 8.25rem; flex: none; }
-.donut .center { fill: var(--ink); font-size: 10px; font-weight: 700; }
-.legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 9.375rem; font-size: 0.875rem; }
-.legend li { display: flex; align-items: baseline; gap: 0.25rem; padding: 0.1875rem 0; }
-.legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.legend b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chart-empty { margin: 0; padding: 1.25rem 0; text-align: center; color: var(--muted); }
 
 /* ---------- Beállítások ---------- */
 
@@ -980,53 +968,12 @@ body.has-fab main { padding-bottom: 6rem; }
 .hero.contacts .eyebrow { color: #fff3b0; }
 .hero.weather .eyebrow { color: #bdf3ff; }
 
-.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.quick-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  min-height: 7.5rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--surface2), var(--surface));
-  box-shadow: var(--shadow);
-  text-align: left;
-}
-.quick-tile .qi {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: 0.5rem;
-  border-radius: 0.875rem;
-  font-size: 1.75rem;
-  line-height: 1;
-}
 .qi.t-green { background: rgba(49, 230, 189, 0.16); }
 .qi.t-gold { background: rgba(255, 216, 61, 0.16); }
 .qi.t-red { background: rgba(255, 89, 100, 0.16); }
 .qi.t-purple { background: rgba(138, 99, 255, 0.2); }
-.quick-tile b { font-weight: 800; }
-.quick-tile small { font-size: 0.8125rem; color: var(--muted); }
 
 .seg.four { grid-template-columns: repeat(4, 1fr); }
-.home-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem; }
-.home-card {
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--surface2), var(--surface));
-  box-shadow: var(--shadow);
-  min-width: 0;
-}
-.home-card.wide { grid-column: 1 / -1; border-color: rgba(49, 230, 189, 0.45); }
-.home-card .hc-icon { font-size: 1.5rem; line-height: 1; }
-.home-card span.hc-label { display: block; margin-top: 0.5rem; font-weight: 700; }
-.home-card strong { display: block; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.home-card.wide strong { font-size: 2.25rem; }
-.home-card small { display: block; font-size: 0.8125rem; color: var(--muted); }
 .home-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin: 1.5rem 0 0.625rem; }
 .home-head h2 { margin: 0; }
 .home-head button { border: 0; background: none; color: var(--accent); font-weight: 700; padding: 0.5rem 0; min-height: 2.75rem; }

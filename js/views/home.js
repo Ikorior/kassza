@@ -1,17 +1,11 @@
-// Főoldal: időjárás, mai névnap, gyorsműveletek, mai találkozók, egyenleg a választott
-// időszakra, legutóbbi tételek és a kiadások eloszlása.
+// Főoldal: időjárás, mai névnap, Gmail névjegyzék, weboldal és számológép csempe.
 
 import { icon, wxIconName } from '../icons.js';
 import * as db from '../db.js';
-import { ft, signed, dayKey, pad, startOfDay, addDays, esc, totals } from '../format.js';
-import { monthStartDay, periodOf, anchorFor, rangeText } from '../period.js';
-import { donut } from '../donut.js';
+import { dayKey, esc } from '../format.js';
 import { infoDialog } from '../ui.js';
 
-const PERIODS = [['day', 'Napi'], ['week', 'Heti'], ['month', 'Havi'], ['all', 'Összes']];
 const norm = s => String(s ?? '').toLocaleLowerCase('hu').normalize('NFD').replace(/[̀-ͯ]/g, '');
-const hm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const shortDay = d => d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
 
 /* ---------- Időjárás (Open-Meteo, kulcs nélkül) ---------- */
 
@@ -109,40 +103,10 @@ async function namedays(date, force = false) {
 
 /* ---------- Főoldal ---------- */
 
-function periodRange(mode, s) {
-  const now = new Date();
-  if (mode === 'day') {
-    const from = startOfDay(now);
-    return { from, to: addDays(from, 1), label: 'Ma' };
-  }
-  if (mode === 'week') {
-    const from = addDays(startOfDay(now), -((now.getDay() + 6) % 7));
-    return { from, to: addDays(from, 7), label: `Ezen a héten (${shortDay(from)} – ${shortDay(addDays(from, 6))})` };
-  }
-  if (mode === 'month') {
-    const p = periodOf(anchorFor(now, s), s);
-    return { ...p, label: `Pénzügyi hónap: ${rangeText(p)}` };
-  }
-  return { from: new Date(0), to: new Date(8.64e15), label: 'Minden rögzített tétel' };
-}
-
 export async function renderHome(el, ctx) {
   if (ctx.state.weather) return renderWeather(el, ctx);
 
-  const mode = ctx.state.homePeriod ?? 'month';
-  const s = await monthStartDay();
-  const range = periodRange(mode, s);
-  const [txs, cats, appts, city] = await Promise.all([
-    db.txInRange(range.from.getTime(), range.to.getTime()),
-    db.getCategories(),
-    db.getAppts(),
-    db.getMeta('weatherCity'),
-  ]);
-  const cmap = new Map(cats.map(c => [c.id, c]));
-  const t = totals(txs);
-  const today = dayKey(new Date());
-  const todays = appts.filter(a => a.date === today).sort((a, b) => a.time.localeCompare(b.time));
-  const recent = [...txs].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+  const city = await db.getMeta('weatherCity');
   const gmail = String((await db.getShared('gmailContacts')) ?? '').trim();
   const web = (await db.getShared('webLink')) ?? null;
   const webHost = web?.url ? (() => { try { return new URL(web.url).hostname.replace(/^www\./, ''); } catch { return web.url; } })() : '';
@@ -194,61 +158,7 @@ export async function renderHome(el, ctx) {
         <b>Számológép</b>
       </span>
       <span class="hero-side" aria-hidden="true">${icon('chevron')}</span>
-    </button>
-
-    <h2>Gyors műveletek</h2>
-    <div class="quick">
-      <button type="button" class="quick-tile" data-quick="client"><span class="qi t-green">💵</span><b>Ügyfél bevétel</b><small>Új bevétel</small></button>
-      <button type="button" class="quick-tile" data-quick="other"><span class="qi t-gold">💰</span><b>Egyéb bevétel</b><small>Egyéb jóváírás</small></button>
-      <button type="button" class="quick-tile" data-quick="expense"><span class="qi t-red">🛍️</span><b>Kiadás</b><small>Kiadás hozzáadása</small></button>
-      <button type="button" class="quick-tile" data-quick="appt"><span class="qi t-purple">📅</span><b>Új találkozó</b><small>A naptárba</small></button>
-    </div>
-
-    ${todays.length ? `
-      <div class="home-head"><h2>${todays.some(a => a.kind === 'reminder') ? 'Ma a naptárban' : 'Mai találkozók'}</h2><button type="button" data-goto="calendar">Naptár</button></div>
-      <ul class="list">${todays.map(a => a.kind === 'reminder' ? `
-        <li><button type="button" class="appt-mini s-rem" data-appt="${a.id}">
-          <span class="t">${a.time}</span><span class="n">🔔 ${esc(String(a.note ?? '').split('\n')[0])}</span>
-        </button></li>` : `
-        <li><button type="button" class="appt-mini s-${a.status}" data-appt="${a.id}">
-          <span class="t">${a.time}–${a.arriveTo || ''}</span><span class="n">${esc(a.name)}</span>
-          ${a.amount ? `<span class="a">${ft(a.amount)}</span>` : ''}
-        </button></li>`).join('')}</ul>` : ''}
-
-    <h2>Egyenleg</h2>
-    <div class="seg four" role="group" aria-label="Időszak">
-      ${PERIODS.map(([id, label]) => `<button type="button" data-period="${id}" aria-pressed="${id === mode}">${label}</button>`).join('')}
-    </div>
-    <div class="home-sum">
-      <div class="home-card wide">
-        <span class="hc-label">Egyenleg <span aria-hidden="true">✦</span></span>
-        <strong class="${t.bal < 0 ? 'neg' : 'pos'}">${t.bal < 0 ? '−' : ''}${ft(Math.abs(t.bal))}</strong>
-        <small>${esc(range.label)}</small>
-      </div>
-      <div class="home-card">
-        <span class="hc-icon">💵</span><span class="hc-label">Összes bevétel</span>
-        <strong class="pos">${ft(t.inc)}</strong><small>Ügyfél + egyéb bevétel</small>
-      </div>
-      <div class="home-card">
-        <span class="hc-icon">💸</span><span class="hc-label">Összes kiadás</span>
-        <strong class="neg">${ft(t.exp)}</strong><small>Kiadások összesen</small>
-      </div>
-    </div>
-
-    <div class="home-head"><h2>Legutóbbi tételek</h2><button type="button" data-goto="search">Összes tétel</button></div>
-    ${recent.length ? `<ul class="list">${recent.map(x => {
-      const sub = [x.clientName, x.note].filter(Boolean).join(' · ');
-      return `
-        <li><button type="button" class="tx" data-tx="${x.id}">
-          <span class="tx-time">${shortDay(new Date(x.timestamp))}<br>${hm(x.timestamp)}</span>
-          <span class="tx-main"><b>${esc(cmap.get(x.categoryId)?.name ?? 'Törölt típus')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
-          <span class="tx-amt ${x.type === 'income' ? 'pos' : 'neg'}">${signed(x.amount, x.type)}</span>
-        </button></li>`;
-    }).join('')}</ul>`
-    : '<div class="empty"><p>Ebben az időszakban még nincs bejegyzés.</p><span class="hint">Az első tétel hozzáadása után itt jelenik meg.</span></div>'}
-
-    <div class="home-head"><h2>Kiadások eloszlása</h2></div>
-    <div class="chart">${donut(txs.filter(x => x.type === 'expense'), cmap, 'Még nincs megjeleníthető kiadás.', 'Kiadások eloszlása típusonként')}</div>`;
+    </button>`;
 
   el.onclick = e => {
     const b = e.target.closest('button');
@@ -257,14 +167,6 @@ export async function renderHome(el, ctx) {
     else if (b.id === 'gc-card') ctx.go(gmail ? 'contacts' : 'settings'); // a névjegyzék az appon belül
     else if (b.id === 'calc-card') ctx.go('calc');
     else if (b.id === 'web-card') window.open(web.url, '_blank', 'noopener'); // a beállított weboldal
-    else if (b.dataset.period) { ctx.state.homePeriod = b.dataset.period; ctx.go('home', { keepScroll: true }); }
-    else if (b.dataset.quick === 'client') ctx.go('entry', { presetType: 'income', presetCat: 'client' });
-    else if (b.dataset.quick === 'other') ctx.go('entry', { presetType: 'income', presetCat: 'other' });
-    else if (b.dataset.quick === 'expense') ctx.go('entry', { presetType: 'expense' });
-    else if (b.dataset.quick === 'appt') ctx.go('calendar', { apptNew: true, apptDate: today });
-    else if (b.dataset.appt) ctx.go('calendar', { apptId: b.dataset.appt });
-    else if (b.dataset.tx) ctx.go('entry', { editId: b.dataset.tx });
-    else if (b.dataset.goto) ctx.go(b.dataset.goto);
   };
 
   // Hálózati adatok a megjelenítés után töltődnek be, hogy a Főoldal azonnal látsszon.

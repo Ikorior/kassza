@@ -82,7 +82,7 @@ async function resolveCity(city) {
 // A névnap naponta egyszer töltődik le (a dátumhoz kötve tároljuk), így új napon magától
 // az új névnap jön. force: újra lekéri (Frissítés gomb).
 const ndCache = new Map();
-async function namedays(date, force = false) {
+export async function namedays(date, force = false) {
   const key = dayKey(date);
   if (force) {
     ndCache.delete(key);
@@ -123,7 +123,7 @@ export async function renderHome(el, ctx) {
     </button>
 
     <div class="hero-row">
-    <section class="hero nameday" aria-live="polite">
+    <button type="button" class="hero nameday" id="nd-card" aria-live="polite">
       <span class="hero-icon">${icon('gift')}</span>
       <span class="hero-main">
         <span class="eyebrow">Mai névnap <span class="nd-date">${new Date().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' })}</span></span>
@@ -131,7 +131,7 @@ export async function renderHome(el, ctx) {
         <small id="nd-clients"></small>
         <small class="nd-hit" id="nd-hit" hidden></small>
       </span>
-    </section>
+    </button>
 
     <button type="button" class="hero contacts" id="gc-card">
       <span class="hero-icon">${icon('users')}</span>
@@ -169,6 +169,7 @@ export async function renderHome(el, ctx) {
     if (b.id === 'wx-card') ctx.go('home', { weather: true });
     else if (b.id === 'gc-card') ctx.go(gmail ? 'contacts' : 'settings'); // a névjegyzék az appon belül
     else if (b.id === 'calc-card') ctx.go('calc');
+    else if (b.id === 'nd-card') ctx.go('nameday');
     else if (b.id === 'web-card') window.open(web.url, '_blank', 'noopener'); // a beállított weboldal
   };
 

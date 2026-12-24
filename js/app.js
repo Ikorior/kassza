@@ -11,6 +11,7 @@ import { renderCalendar, autoIncome } from './views/calendar.js';
 import { renderHome, refreshLive, clearCaches } from './views/home.js';
 import { renderContacts } from './views/contacts.js';
 import { renderCalc } from './views/calc.js';
+import { renderNameday } from './views/nameday.js';
 import * as gc from './gcontacts.js';
 import { initClearButtons } from './clearfield.js';
 import { monthStartDay, periodOf, anchorFor } from './period.js';
@@ -27,6 +28,7 @@ const TABS = {
   settings: { title: 'Beállítások', render: renderSettings },
   contacts: { title: 'Gmail névjegyzék', render: renderContacts },
   calc: { title: 'Számológép', render: renderCalc },
+  nameday: { title: 'Névnapok és ünnepek', render: renderNameday },
 };
 
 const view = document.getElementById('view');

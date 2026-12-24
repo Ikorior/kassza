@@ -119,7 +119,7 @@ function summary(list) {
 
 export async function renderCalendar(el, ctx) {
   const cal = (ctx.state.cal ??= {
-    mode: 'month', // a Naptár fülre lépve mindig a havi nézet jön (lásd app.js)
+    mode: 'month', // a Főoldal fülre koppintva mindig a havi nézet jön (lásd app.js)
     date: new Date(),
     searching: false,
     q: '', from: '', to: '', status: 'all',

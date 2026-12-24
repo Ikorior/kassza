@@ -1,8 +1,9 @@
-// Főoldal: időjárás, mai névnap, Gmail névjegyzék, weboldal és számológép csempe.
+// Főoldal: időjárás, mai névnap, Gmail névjegyzék, weboldal és számológép csempe, alattuk a naptár.
 
 import { icon, wxIconName } from '../icons.js';
 import * as db from '../db.js';
 import { dayKey, esc } from '../format.js';
+import { renderCalendar } from './calendar.js';
 import { infoDialog } from '../ui.js';
 
 const norm = s => String(s ?? '').toLocaleLowerCase('hu').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -161,7 +162,8 @@ export async function renderHome(el, ctx) {
       </span>
       <span class="hero-side" aria-hidden="true">${icon('chevron')}</span>
     </button>
-    </div>`;
+    </div>
+    <div id="home-cal"></div>`;
 
   el.onclick = e => {
     const b = e.target.closest('button');
@@ -184,6 +186,8 @@ export async function renderHome(el, ctx) {
   }
   fillWeather(el, city);
   fillNamedays(el);
+  // A naptár a csempék alatt, teljes egészében (saját kattintáskezelővel).
+  await renderCalendar(el.querySelector('#home-cal'), ctx);
 }
 
 /* ---------- Élő frissítés (az app.js hívja: 30 mp-enként, előtérbe kerüléskor, Frissítés gombra) ---------- */

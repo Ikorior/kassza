@@ -44,6 +44,15 @@ let navToken = 0;
 const isForm = (tab, s) => tab === 'entry' || (tab === 'calendar' && !!(s.apptId || s.apptNew || s.remNew));
 
 async function go(tab, patch = {}) {
+  // A naptár a Főoldalon van; külön 'calendar' nézet csak a találkozó / emlékeztető űrlapja.
+  if (tab === 'calendar' && !(patch.apptId || patch.apptNew || patch.remNew)) {
+    // Űrlapról visszatérve oda görgetünk, ahol voltunk; naptáron belüli váltáskor helyben maradunk.
+    const scroll = isForm(state.tab, state)
+      ? { scrollTo: state.origin?.tab === 'home' ? state.origin.scroll : 0 }
+      : { keepScroll: true };
+    patch = { ...scroll, ...patch };
+    tab = 'home';
+  }
   if (state.tab !== tab) state.prevTab = state.tab;
   // Űrlapba lépéskor megjegyezzük, honnan jöttünk (fül, naptárnézet, görgetés),
   // hogy a Mégse pontosan oda vigyen vissza.
@@ -59,7 +68,7 @@ async function go(tab, patch = {}) {
   if (!isForm(tab, state)) state.origin = null;
   else if (!wasForm) state.origin = from;
   for (const b of tabButtons) {
-    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+    if (b.dataset.tab === (tab === 'calendar' ? 'home' : tab)) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
   title.textContent = state.editId ? 'Tétel szerkesztése' : state.weather ? 'Időjárás' : TABS[tab].title;
@@ -198,10 +207,10 @@ function updateFab() {
 fab.addEventListener('click', () => go('entry', state.tab === 'day' ? { presetDay: state.day } : {}));
 
 // A Teendők fülre koppintva (ha már ott vagyunk) vissza a listák áttekintéséhez.
-// A Naptár fülre lépve mindig a havi nézet, a mai hónappal (keresés nélkül).
+// A Főoldal fülre koppintva a naptár a havi nézetre és a mai hónapra áll vissza (keresés nélkül).
 for (const b of tabButtons) {
   b.addEventListener('click', () => {
-    if (b.dataset.tab === 'calendar' && state.cal) {
+    if (b.dataset.tab === 'home' && state.cal) {
       Object.assign(state.cal, { mode: 'month', date: new Date(), searching: false });
     }
     go(b.dataset.tab, b.dataset.tab === 'todos' && state.tab === 'todos' ? { todoId: null } : {});

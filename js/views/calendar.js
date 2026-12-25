@@ -6,7 +6,7 @@ import {
   ft, pad, dayKey, parseDay, addDays, startOfMonth, addMonths, monthLabel, weekday, esc, groupDigits,
 } from '../format.js';
 import { toast, confirmDialog } from '../ui.js';
-import { monthStartDay, periodOf, anchorFor, rangeText } from '../period.js';
+import { monthStartDay, periodOf, anchorFor } from '../period.js';
 
 // Megbízhatóság, fontossági sorrendben (a nap színét a legfontosabb adja).
 export const STATUS = {
@@ -271,26 +271,15 @@ function renderWeek(body, cal, all, today) {
 
 /* ---------- Havi nézet ---------- */
 
-// A látott naptári hónaphoz tartozó pénzügyi hónap Biztos díjai: a már véget ért találkozóké
-// (megvalósult) és a még hátralévőké (előjegyzett). A mai hónapnál ez az aktuális pénzügyi hónap.
-function periodTotals(all, month, startDay) {
+// A látott hónaphoz tartozó pénzügyi hónap Biztos díjai egy összegben (a már megvalósult és az
+// előjegyzett együtt). A mai hónapnál ez az aktuális pénzügyi hónap.
+function periodSum(all, month, startDay) {
   const now = new Date();
-  const current = anchorFor(now, startDay);
-  const shift = current.getMonth() === now.getMonth() ? 0 : -1;
+  const shift = anchorFor(now, startDay).getMonth() === now.getMonth() ? 0 : -1;
   const period = periodOf(addMonths(month, shift), startDay);
   const from = dayKey(period.from), end = dayKey(period.to);
-  let done = 0, booked = 0;
-  for (const a of all) {
-    if (isRem(a) || a.status !== 'sure' || a.date < from || a.date >= end) continue;
-    if (apptEnd(a) <= now.getTime()) done += a.amount || 0;
-    else booked += a.amount || 0;
-  }
-  return `
-    <div class="cal-totals">
-      <small>Pénzügyi hónap: ${rangeText(period)}</small>
-      <span>Megvalósult<b>${ft(done)}</b></span>
-      <span>Előjegyzett<b>${ft(booked)}</b></span>
-    </div>`;
+  return all.filter(a => !isRem(a) && a.status === 'sure' && a.date >= from && a.date < end)
+    .reduce((s, a) => s + (a.amount || 0), 0);
 }
 
 function renderMonth(body, cal, all, today, startDay) {
@@ -319,9 +308,9 @@ function renderMonth(body, cal, all, today, startDay) {
       </button>`);
   }
 
+  const sum = periodSum(all, first, startDay);
   body.innerHTML = `
-    ${pager(cap(monthLabel(first)), summary(inMonth), today >= from && today <= to)}
-    ${periodTotals(all, first, startDay)}
+    ${pager(cap(monthLabel(first)), summary(inMonth) + (sum ? ` · biztos: ${ft(sum)}` : ''), today >= from && today <= to)}
     <div class="mon-grid">
       ${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'].map(w => `<div class="mon-wd" aria-hidden="true">${w}</div>`).join('')}
       ${cells.join('')}

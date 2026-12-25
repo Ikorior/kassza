@@ -113,9 +113,7 @@ function countLabel(list) {
 }
 
 function summary(list) {
-  if (!list.length) return 'Nincs találkozó';
-  const sure = list.filter(a => a.status === 'sure').reduce((s, a) => s + (a.amount || 0), 0);
-  return `${countLabel(list)}${sure ? ` · biztos: ${ft(sure)}` : ''}`;
+  return list.length ? countLabel(list) : 'Nincs találkozó';
 }
 
 export async function renderCalendar(el, ctx) {
@@ -322,7 +320,7 @@ function renderMonth(body, cal, all, today, startDay) {
   }
 
   body.innerHTML = `
-    ${pager(cap(monthLabel(first)), inMonth.length ? countLabel(inMonth) : 'Nincs találkozó', today >= from && today <= to)}
+    ${pager(cap(monthLabel(first)), summary(inMonth), today >= from && today <= to)}
     ${periodTotals(all, first, startDay)}
     <div class="mon-grid">
       ${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'].map(w => `<div class="mon-wd" aria-hidden="true">${w}</div>`).join('')}

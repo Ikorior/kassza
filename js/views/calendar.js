@@ -5,7 +5,7 @@ import * as db from '../db.js';
 import {
   ft, pad, dayKey, parseDay, addDays, startOfMonth, addMonths, monthLabel, weekday, esc, groupDigits,
 } from '../format.js';
-import { toast, confirmDialog } from '../ui.js';
+import { toast, confirmDialog, askDialog } from '../ui.js';
 import { monthStartDay, periodOf, anchorFor } from '../period.js';
 
 // Megbízhatóság, fontossági sorrendben (a nap színét a legfontosabb adja).
@@ -271,14 +271,14 @@ function renderWeek(body, cal, all, today) {
 
 /* ---------- Havi nézet ---------- */
 
-// A látott hónaphoz tartozó pénzügyi hónap Biztos díjai egy összegben (a már megvalósult és az
-// előjegyzett együtt). A mai hónapnál ez az aktuális pénzügyi hónap.
+// A látott hónaphoz tartozó pénzügyi hónap kereset-összege: minden találkozó díja (a meg nem
+// valósulókat a felhasználó törli). A mai hónapnál ez az aktuális pénzügyi hónap.
 function periodSum(all, month, startDay) {
   const now = new Date();
   const shift = anchorFor(now, startDay).getMonth() === now.getMonth() ? 0 : -1;
   const period = periodOf(addMonths(month, shift), startDay);
   const from = dayKey(period.from), end = dayKey(period.to);
-  return all.filter(a => !isRem(a) && a.status === 'sure' && a.date >= from && a.date < end)
+  return all.filter(a => !isRem(a) && a.date >= from && a.date < end)
     .reduce((s, a) => s + (a.amount || 0), 0);
 }
 
@@ -310,7 +310,7 @@ function renderMonth(body, cal, all, today, startDay) {
 
   const sum = periodSum(all, first, startDay);
   body.innerHTML = `
-    ${pager(cap(monthLabel(first)), summary(inMonth) + (sum ? ` · biztos: ${ft(sum)}` : ''), today >= from && today <= to)}
+    ${pager(cap(monthLabel(first)), summary(inMonth) + (sum ? ` · Kereset: ${ft(sum)}` : ''), today >= from && today <= to)}
     <div class="mon-grid">
       ${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'].map(w => `<div class="mon-wd" aria-hidden="true">${w}</div>`).join('')}
       ${cells.join('')}
@@ -438,6 +438,49 @@ export async function autoIncome() {
     return [];
   } finally {
     autoBusy = false;
+  }
+}
+
+// Az elmúlt napok nem „Biztos” találkozói: megkérdezzük, létrejöttek-e. „Igen” → Biztos lesz;
+// „Nem” → megnyílik a találkozó, hogy törölhető legyen; „Később” → legközelebb másnap kérdezzük.
+const ASK_DAYS = 7; // ennyi napra visszamenőleg (ha egy-két napig nem nyílt meg az app)
+let asking = false;
+export async function askPending(ctx, { getAll = db.getAppts, save = db.saveAppt } = {}) {
+  if (asking) return;
+  asking = true;
+  let changed = 0;
+  try {
+    const today = dayKey(new Date());
+    const since = dayKey(addDays(new Date(), -ASK_DAYS));
+    const seen = id => { try { return localStorage.getItem('kassza-asked-' + id) === today; } catch { return false; } };
+    const remember = id => { try { localStorage.setItem('kassza-asked-' + id, today); } catch { /* nem fontos */ } };
+    const due = sortAppts((await getAll()).filter(a => !isRem(a) && a.status !== 'sure' && a.date >= since && a.date < today && !seen(a.id)));
+    for (const a of due) {
+      // Megvárjuk a kezdőképet és a más nyitott ablakot (pl. névnap).
+      while (document.getElementById('splash') || document.querySelector('dialog[open]')) await new Promise(r => setTimeout(r, 200));
+      if (document.querySelector('#appt-form')) return;
+      const answer = await askDialog({
+        title: 'Létrejött a találkozó?',
+        text: `${a.name} – ${short(parseDay(a.date))} ${a.time}${a.amount ? `, ${ft(a.amount)}` : ''}. Jelenleg: ${STATUS[a.status]?.short ?? 'nincs státusz'}.`,
+        choices: [
+          { value: 'yes', label: 'Igen, létrejött', cls: 'primary' },
+          { value: 'no', label: 'Nem, megnyitom törlésre', cls: 'danger-ghost' },
+          { value: 'later', label: 'Később', cls: 'ghost' },
+        ],
+      });
+      if (answer === 'yes') {
+        await save({ ...a, status: 'sure', updatedAt: Date.now() });
+        changed++;
+        continue;
+      }
+      remember(a.id);
+      if (answer === 'no') { ctx.go('calendar', { apptId: a.id }); return; }
+    }
+    if (changed) ctx.go(ctx.state.tab, { keepScroll: true, weather: ctx.state.weather });
+  } catch (err) {
+    console.error('Találkozók rákérdezése:', err);
+  } finally {
+    asking = false;
   }
 }
 

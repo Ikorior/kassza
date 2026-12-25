@@ -39,3 +39,24 @@ export function confirmDialog({ title, text, ok }) {
     d.oncancel = finish(false); // Esc billentyű
   });
 }
+
+// Több választási lehetőséges kérdés; a választott gomb értékét adja vissza (Esc: null).
+export function askDialog({ title, text, choices }) {
+  const d = document.createElement('dialog');
+  d.className = 'ask';
+  d.append(
+    Object.assign(document.createElement('h2'), { textContent: title }),
+    Object.assign(document.createElement('p'), { textContent: text }),
+  );
+  document.body.append(d);
+  return new Promise(resolve => {
+    const finish = value => { d.close(); d.remove(); resolve(value); };
+    for (const c of choices) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: `btn ${c.cls ?? ''}`, textContent: c.label });
+      b.onclick = () => finish(c.value);
+      d.append(b);
+    }
+    d.oncancel = e => { e.preventDefault(); finish(null); };
+    d.showModal();
+  });
+}

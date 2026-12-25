@@ -7,7 +7,7 @@ import { renderSettings } from './views/settings.js';
 import { renderLogin } from './views/login.js';
 import { renderSearch } from './views/search.js';
 import { renderTodos } from './views/todos.js';
-import { renderCalendar, autoIncome } from './views/calendar.js';
+import { renderCalendar, autoIncome, askPending } from './views/calendar.js';
 import { renderHome, refreshLive, clearCaches } from './views/home.js';
 import { renderContacts } from './views/contacts.js';
 import { renderCalc } from './views/calc.js';
@@ -137,7 +137,13 @@ function checkNewDay() {
   shownDay = today;
   updateHeader();
   if (state.tab === 'home' && !isBusy()) go('home', { keepScroll: true, weather: state.weather });
+  askAboutPast();
   return true;
+}
+
+// Elmúlt, nem „Biztos” találkozók: létrejöttek-e? (Űrlap kitöltése közben nem zavarunk.)
+function askAboutPast() {
+  if (loggedIn && !isBusy()) askPending(ctx);
 }
 
 // Véget ért találkozók Összes díja automatikusan a bevételek közé (lásd autoIncome).
@@ -167,7 +173,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   updateHeader();
   runAutoIncome();
-  if (!checkNewDay()) refreshLive(true);
+  if (!checkNewDay()) { refreshLive(true); askAboutPast(); }
 });
 addEventListener('online', updateHeader);
 addEventListener('offline', updateHeader);
@@ -247,6 +253,7 @@ db.onAuth(async user => {
     loggedIn = true;
     await runAutoIncome();
     await go(back ? 'contacts' : 'home');
+    askAboutPast();
   } catch (err) {
     console.error(err);
     showMessage(db.cloud
